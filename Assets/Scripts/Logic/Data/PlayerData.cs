@@ -19,6 +19,12 @@ namespace ArrowQuest.Data
         public int Gems;
         /// <summary>Power-ups bought in the shop; they carry over between levels.</summary>
         public int InvHint, InvAuto, InvEraser;
+        /// <summary>Magic Wand and Rotate boosters (new players start with one of each).</summary>
+        public int InvWand = 1, InvRotate = 1;
+        /// <summary>Daily-challenge streak freezes held (max 2).</summary>
+        public int StreakFreezes;
+        /// <summary>Arrow style in use (owned skins are claim keys "skin:&lt;id&gt;").</summary>
+        public string ArrowSkin = "classic";
         /// <summary>Arrow colour theme in use (owned themes are claim keys "theme:&lt;id&gt;").</summary>
         public string ArrowTheme = "classic";
 
@@ -45,6 +51,28 @@ namespace ArrowQuest.Data
         // Daily challenge
         public string DailyChallengeLastCompletedDate = "";
         public int DailyChallengesCompleted;
+        /// <summary>Days in a row the daily challenge was finished (resets after a missed day).</summary>
+        public int DailyChallengeStreak;
+        public int BestDailyStreak;
+
+        // Weekly event (5 themed levels a week)
+        public int WeeklyEventWeek = -1;
+        public int WeeklyEventCleared;
+        public int WeeklyEventsCompleted;
+
+        // Time Attack
+        public int TimeAttackBest;
+        public int TimeAttackPlays;
+
+        // Special levels and clean play (achievements)
+        public int BossLevelsCleared;
+        public int ExtremeLevelsCleared;
+        public int SuperExtremeLevelsCleared;
+        /// <summary>Levels cleared with no mistakes and no power-ups.</summary>
+        public int FlawlessClears;
+
+        // Cloud save bookkeeping
+        public long LastSavedUnixSeconds;
 
         // Tutorial
         public bool TutorialCompleted;

@@ -1,4 +1,5 @@
 using ArrowQuest.Progression;
+using ArrowQuest.Snake;
 
 namespace ArrowQuest.Economy
 {
@@ -59,7 +60,8 @@ namespace ArrowQuest.Economy
             if (n <= 0) return r; // daily challenge pays through GrantDailyChallenge
             if (!_currency.IsClaimed(CompleteKey(n)))
             {
-                r.BaseCoins = level.CoinReward;
+                // Special levels (Hard ... Super Extreme, Boss) multiply the first-clear reward.
+                r.BaseCoins = level.CoinReward * LevelTags.CoinMultiplier(LevelTags.Of(n));
                 r.FirstCompletion = true;
             }
             if (stars >= 2 && level.TwoStarBonus > 0 && !_currency.IsClaimed(TwoStarKey(n))) r.TwoStarCoins = level.TwoStarBonus;
@@ -98,8 +100,17 @@ namespace ArrowQuest.Economy
 
         public int DailyChallengeAmount => _config.DailyChallengeReward;
 
-        public TransactionResult GrantDailyChallenge(string dateKey) =>
-            _currency.Earn(_config.DailyChallengeReward, CoinSource.DailyChallenge, DailyChallengeKey(dateKey));
+        public TransactionResult GrantDailyChallenge(string dateKey) => GrantDailyChallenge(dateKey, _config.DailyChallengeReward);
+
+        /// <summary>Daily challenge pay-out including the streak bonus.</summary>
+        public TransactionResult GrantDailyChallenge(string dateKey, int coins) =>
+            _currency.Earn(coins, CoinSource.DailyChallenge, DailyChallengeKey(dateKey));
+
+        /// <summary>One-time coins for a weekly event level (key "weekly:WEEK:INDEX").</summary>
+        public TransactionResult GrantWeekly(string claimKey, int coins) => _currency.Earn(coins, CoinSource.Milestone, claimKey);
+
+        /// <summary>Time Attack coins (no claim key: every run pays by score).</summary>
+        public TransactionResult GrantTimeAttack(int coins) => coins <= 0 ? TransactionResult.InvalidAmount : _currency.Earn(coins, CoinSource.Milestone);
 
         public TransactionResult GrantAchievement(string id, int coins) =>
             coins <= 0 ? TransactionResult.InvalidAmount : _currency.Earn(coins, CoinSource.Achievement, AchievementKey(id));

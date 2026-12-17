@@ -55,6 +55,7 @@ namespace ArrowQuest.Snake
 
         public int N, Tier, MinLen, MaxLen, Hearts, Hints, Pulls, Erasers;
         public double RayW, Turn;
+        public LevelTag Tag;
         public string TierName => TierNames[Tier];
 
         public const int MaxLevel = 999;
@@ -67,7 +68,26 @@ namespace ArrowQuest.Snake
             return t;
         }
 
-        public static SnakeConfig For(int level)
+        public static SnakeConfig For(int level) => For(level, LevelTags.Of(level));
+
+        /// <summary>Config with a special-level tag applied (bigger board, longer arrows, fewer hearts).</summary>
+        public static SnakeConfig For(int level, LevelTag tag)
+        {
+            SnakeConfig c = Base(level);
+            c.Tag = tag;
+            if (tag == LevelTag.None) return c;
+            c.N = Math.Min(MaxBoard, c.N + LevelTags.BoardBonus(tag, level));
+            if (tag == LevelTag.SuperHard || tag == LevelTag.Extreme || tag == LevelTag.SuperExtreme)
+            {
+                c.MaxLen = Math.Min(48, c.MaxLen + 4);
+                c.Turn = Math.Min(0.75, c.Turn + 0.1);
+            }
+            int hearts = LevelTags.Hearts(tag);
+            if (hearts > 0) c.Hearts = hearts;
+            return c;
+        }
+
+        private static SnakeConfig Base(int level)
         {
             int t = TierOf(level);
             double p = Math.Pow((Math.Max(1, level) - 1) / (double)(MaxLevel - 1), .55);
@@ -127,12 +147,39 @@ namespace ArrowQuest.Snake
             }
         }
 
-        public static SnakeLevel Generate(int level)
+        public static SnakeLevel Generate(int level) => Generate(level, LevelTags.Of(level));
+
+        public static SnakeLevel Generate(int level, LevelTag tag)
         {
-            SnakeConfig cfg = SnakeConfig.For(level);
-            int n = cfg.N, minLen = cfg.MinLen, maxLen = cfg.MaxLen;
+            SnakeConfig cfg = SnakeConfig.For(level, tag);
             var R = new SnakeRandom(Seed(level * 2654435761L, 4099));
-            var (name, test, flip, m) = MakeShape(level, n);
+            var (name, test, flip, m) = MakeShape(level, cfg.N);
+            return Build(level, cfg, R, name, test, flip, m);
+        }
+
+        /// <summary>
+        /// A small fully-filled square board (Time Attack). <paramref name="seed"/> picks the layout.
+        /// </summary>
+        public static SnakeLevel GenerateSquare(int seed, int n)
+        {
+            n = Math.Max(4, Math.Min(MaxSquare, n));
+            var cfg = new SnakeConfig
+            {
+                N = n, Tier = 0, MinLen = 2, MaxLen = Math.Max(3, n / 2 + 1), Hearts = 99,
+                Hints = 0, Pulls = 0, Erasers = 0, RayW = .25, Turn = .45, Tag = LevelTag.None
+            };
+            var m = new bool[n, n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) m[r, c] = true;
+            ShapeTest square = (x, y) => Math.Abs(x) <= 1 && Math.Abs(y) <= 1;
+            var R = new SnakeRandom(Seed(seed * 2246822519L, 77));
+            return Build(0, cfg, R, "Square", square, 1, m);
+        }
+
+        public const int MaxSquare = 12;
+
+        private static SnakeLevel Build(int level, SnakeConfig cfg, SnakeRandom R, string name, ShapeTest test, int flip, bool[,] m)
+        {
+            int n = cfg.N, minLen = cfg.MinLen, maxLen = cfg.MaxLen;
             var g = new int[n, n];
             var rayMax = new double[n * n];
             for (int i = 0; i < rayMax.Length; i++) rayMax[i] = double.NegativeInfinity;
