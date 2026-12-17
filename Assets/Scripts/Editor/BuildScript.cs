@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -14,6 +15,8 @@ namespace ArrowQuest.EditorTools
     ///   Unity.exe -batchmode -quit -projectPath . -executeMethod ArrowQuest.EditorTools.BuildScript.BuildWindows
     /// Android release signing is read from environment variables (never stored in the project):
     ///   ARROWQUEST_KEYSTORE, ARROWQUEST_KEYSTORE_PASS, ARROWQUEST_KEY_ALIAS, ARROWQUEST_KEY_PASS
+    /// Or set ARROWQUEST_SIGN_LATER=1 to build a debug-signed AAB and re-sign it elsewhere with
+    /// tools/sign-aab.sh (keeps the upload key off the build machine).
     /// Without them, the debug keystore is used (fine for testing, not for Google Play).
     /// </summary>
     public static class BuildScript
@@ -35,7 +38,9 @@ namespace ArrowQuest.EditorTools
             Build(BuildTarget.Android, "Builds/Android/ArrowQuest3D.aab", () =>
             {
                 EditorUserBuildSettings.buildAppBundle = true;
-                ApplySigningFromEnvironment();
+                bool signLater = Environment.GetEnvironmentVariable("ARROWQUEST_SIGN_LATER") == "1";
+                if (!ApplySigningFromEnvironment() && !signLater)
+                    throw new BuildFailedException("Release AAB needs the upload key: set ARROWQUEST_KEYSTORE, ARROWQUEST_KEYSTORE_PASS, ARROWQUEST_KEY_ALIAS and ARROWQUEST_KEY_PASS (see BUILD_GUIDE.md). Google Play rejects debug-signed bundles.");
             });
 
         [MenuItem("Arrow Quest/Build/Windows (desktop test)", priority = 23)]
@@ -54,7 +59,16 @@ namespace ArrowQuest.EditorTools
                 return;
             }
 
-            prepare();
+            try
+            {
+                prepare();
+            }
+            catch (BuildFailedException e)
+            {
+                Debug.LogError("[ArrowQuest] " + e.Message);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
             string dir = Path.GetDirectoryName(location);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             var options = new BuildPlayerOptions
@@ -78,20 +92,22 @@ namespace ArrowQuest.EditorTools
             }
         }
 
-        private static void ApplySigningFromEnvironment()
+        /// <summary>Returns true when a release keystore was configured from the environment.</summary>
+        private static bool ApplySigningFromEnvironment()
         {
             string keystore = Environment.GetEnvironmentVariable("ARROWQUEST_KEYSTORE");
             if (string.IsNullOrEmpty(keystore))
             {
                 PlayerSettings.Android.useCustomKeystore = false;
                 Debug.Log("[ArrowQuest] No ARROWQUEST_KEYSTORE set: signing with the debug keystore.");
-                return;
+                return false;
             }
             PlayerSettings.Android.useCustomKeystore = true;
             PlayerSettings.Android.keystoreName = keystore;
             PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("ARROWQUEST_KEYSTORE_PASS") ?? "";
             PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("ARROWQUEST_KEY_ALIAS") ?? "";
             PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("ARROWQUEST_KEY_PASS") ?? "";
+            return true;
         }
     }
 }

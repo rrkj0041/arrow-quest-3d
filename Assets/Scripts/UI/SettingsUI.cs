@@ -34,7 +34,7 @@ namespace ArrowQuest.UI
             _reset = UIFactory.Button(panel, "RESET PROGRESS", UITheme.Red, new Vector2(620f, 120f), OnReset, "restart", UITheme.FontBody);
             UIFactory.Place(_reset.Rect, new Vector2(0.5f, 1f), new Vector2(0f, -790f), new Vector2(620f, 120f));
 
-            TextMeshProUGUI version = UIFactory.Text(panel, "Arrow Quest 3D  v" + Application.version, UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
+            TextMeshProUGUI version = UIFactory.Text(panel, "Slinqo 3D  v" + Application.version, UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
             UIFactory.Place(version.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(700f, 50f));
         }
 

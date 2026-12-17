@@ -27,7 +27,8 @@ namespace ArrowQuest.Monetization
         public const string GoogleTestInterstitialAndroid = "ca-app-pub-3940256099942544/1033173712";
         public const string GoogleTestBannerAndroid = "ca-app-pub-3940256099942544/6300978111";
 
-        public AdsMode Mode = AdsMode.SimulatedTest;
+        // Disabled for the store release: the game ships without ads until a real ad network is set up.
+        public AdsMode Mode = AdsMode.Disabled;
         [Tooltip("Use Google's sample ad units. Turn off only for the release build with your own IDs.")]
         public bool UseTestAdUnits = true;
         public bool EnableBanner = false; // off by default: the placeholder would cover menu buttons

@@ -39,9 +39,17 @@ namespace ArrowQuest.EditorTools
         private const string ResourcesDir = "Assets/Resources/ArrowQuest";
         private const string SettingsDir = "Assets/Settings";
 
-        public const string ProductName = "Arrow Quest 3D";
-        public const string CompanyName = "Arrow Quest Games";
-        public const string DefaultPackageId = "com.arrowquest.arrowquest3d";
+        // Published on Google Play as an update of Slinqo (same package and upload key).
+        public const string ProductName = "Slinqo";
+        public const string CompanyName = "Slinqo";
+        public const string DefaultPackageId = "com.slinqo.game";
+
+        // Store release numbers. Raise both for every Google Play upload (versionCode must always grow).
+        public const string ReleaseVersion = "2.0.0";
+        public const int ReleaseVersionCode = 10; // the web-based Slinqo used 1 to 4
+        // Google Play requires new apps and updates to target Android 16 (API 36) since 31 Aug 2026.
+        public const int AndroidTargetSdk = 36;
+        public const string AppIconPath = "Assets/Art/AppIcon.png";
 
         static ProjectSetup()
         {
@@ -84,8 +92,7 @@ namespace ArrowQuest.EditorTools
         {
             PlayerSettings.companyName = CompanyName;
             PlayerSettings.productName = ProductName;
-            if (string.IsNullOrEmpty(PlayerSettings.bundleVersion) || PlayerSettings.bundleVersion == "0.1" || PlayerSettings.bundleVersion == "1.0")
-                PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = ReleaseVersion;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
@@ -95,14 +102,14 @@ namespace ArrowQuest.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
 
             NamedBuildTarget android = NamedBuildTarget.Android;
-            string id = PlayerSettings.GetApplicationIdentifier(android);
-            if (string.IsNullOrEmpty(id) || id.StartsWith("com.DefaultCompany") || id.StartsWith("com.nutcrown"))
-                PlayerSettings.SetApplicationIdentifier(android, DefaultPackageId);
+            // The package id must match the Play listing forever, so it is always forced here.
+            PlayerSettings.SetApplicationIdentifier(android, DefaultPackageId);
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
             if ((int)PlayerSettings.Android.minSdkVersion < 24) PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)24;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
-            if (PlayerSettings.Android.bundleVersionCode < 1) PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)AndroidTargetSdk;
+            PlayerSettings.Android.bundleVersionCode = ReleaseVersionCode;
+            ApplyAppIcon();
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, true);
             PlayerSettings.runInBackground = false;
 
@@ -117,6 +124,24 @@ namespace ArrowQuest.EditorTools
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.defaultWebScreenWidth = 540;
             PlayerSettings.defaultWebScreenHeight = 960;
+        }
+
+        /// <summary>Uses Assets/Art/AppIcon.png (1024 px) as the default icon for every platform.</summary>
+        private static void ApplyAppIcon()
+        {
+            if (!File.Exists(AppIconPath)) return;
+            var importer = AssetImporter.GetAtPath(AppIconPath) as TextureImporter;
+            if (importer != null && (importer.textureType != TextureImporterType.Default || importer.mipmapEnabled ||
+                                     importer.textureCompression != TextureImporterCompression.Uncompressed))
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (icon == null) return;
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         }
 
         // ------------------------------------------------------------------ 2. Input

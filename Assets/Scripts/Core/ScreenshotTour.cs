@@ -16,6 +16,7 @@ namespace ArrowQuest.Core
     {
         private string _dir;
         private int _index;
+        private int _superSize = 1;
 
         public static string RequestedFolder()
         {
@@ -25,9 +26,19 @@ namespace ArrowQuest.Core
             return null;
         }
 
+        /// <summary>Optional <c>-shotSuperSize N</c> (1 to 4): saves each shot at N times the window size.</summary>
+        private static int SuperSizeArg()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-shotSuperSize" && int.TryParse(args[i + 1], out int n)) return Mathf.Clamp(n, 1, 4);
+            return 1;
+        }
+
         public void Begin(GameManager game, string folder)
         {
             _dir = folder;
+            _superSize = SuperSizeArg();
             Directory.CreateDirectory(_dir);
             StartCoroutine(Run(game));
         }
@@ -37,9 +48,18 @@ namespace ArrowQuest.Core
             yield return new WaitForSecondsRealtime(0.9f);
             yield return new WaitForEndOfFrame();
             string path = Path.Combine(_dir, $"{++_index:00}_{name}.png");
-            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
-            tex.Apply();
+            Texture2D tex;
+            if (_superSize > 1)
+            {
+                // Store screenshots: render at N x the window size (e.g. 540x960 -> 1080x1920).
+                tex = ScreenCapture.CaptureScreenshotAsTexture(_superSize);
+            }
+            else
+            {
+                tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+                tex.Apply();
+            }
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Destroy(tex);
             Debug.Log("[ScreenshotTour] " + path);
