@@ -109,6 +109,9 @@ namespace ArrowQuest.EditorTools
             // WebGL: small download, works on simple static hosts (gzip with decompression fallback).
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.resizableWindow = true;
+            // No 'Made with Unity' splash: the game shows its own splash screen.
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
