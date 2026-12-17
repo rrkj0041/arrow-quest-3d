@@ -86,4 +86,12 @@ namespace ArrowQuest.Progression
         /// <summary>Gems for beating the previous best (only once the score is worth it).</summary>
         public static int GemsFor(int score, int previousBest) => score > previousBest && score >= 200 ? 3 : 0;
     }
+
+    /// <summary>Win-streak bonus: free boosters at the start of a level after winning in a row.</summary>
+    public static class WinStreakBonus
+    {
+        /// <summary>Free (hints, autos, erasers) for a streak: 2+ wins: a Hint, 4+: also an Auto, 6+: also an Eraser.</summary>
+        public static (int hints, int autos, int erasers) For(int streak) =>
+            (streak >= 2 ? 1 : 0, streak >= 4 ? 1 : 0, streak >= 6 ? 1 : 0);
+    }
 }

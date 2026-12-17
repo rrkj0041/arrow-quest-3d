@@ -293,5 +293,18 @@ namespace ArrowQuest.Tests
             Assert.IsTrue(sys.TryImport(SaveSystem.Export(back), out PlayerData again));
             Assert.AreEqual(420, again.TimeAttackBest);
         }
+            [Test]
+        public void ShareCard_And_WinStreak()
+        {
+            string t = ShareCard.ForLevel("Daily #17", 2, 2, 3, 75f, 4);
+            StringAssert.Contains("Daily #17", t);
+            StringAssert.Contains("1m 15s", t);
+            StringAssert.Contains("4 day streak", t);
+            Assert.AreEqual(17, ShareCard.DailyNumber(new DateTime(2026, 12, 17)));
+            StringAssert.Contains("320 points", ShareCard.ForTimeAttack(320, 4, true));
+            Assert.AreEqual((0, 0, 0), WinStreakBonus.For(1));
+            Assert.AreEqual((1, 0, 0), WinStreakBonus.For(2));
+            Assert.AreEqual((1, 1, 1), WinStreakBonus.For(9));
+        }
     }
 }

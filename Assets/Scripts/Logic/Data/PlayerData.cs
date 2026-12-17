@@ -60,6 +60,9 @@ namespace ArrowQuest.Data
         public int WeeklyEventCleared;
         public int WeeklyEventsCompleted;
 
+        /// <summary>Levels won in a row (a lost level resets it). 2+ gives free boosters at the start.</summary>
+        public int WinStreak;
+
         // Time Attack
         public int TimeAttackBest;
         public int TimeAttackPlays;

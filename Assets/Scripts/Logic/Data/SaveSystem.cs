@@ -188,6 +188,7 @@ namespace ArrowQuest.Data
             if (d.BestDailyStreak < d.DailyChallengeStreak) d.BestDailyStreak = d.DailyChallengeStreak;
             if (d.WeeklyEventCleared < 0 || d.WeeklyEventCleared > WeeklyEventLevels) d.WeeklyEventCleared = 0;
             if (d.TimeAttackBest < 0) d.TimeAttackBest = 0;
+            if (d.WinStreak < 0) d.WinStreak = 0;
             if (d.Gems < 0) d.Gems = 0;
             if (d.InvWand < 0) d.InvWand = 0;
             if (d.InvRotate < 0) d.InvRotate = 0;
@@ -273,6 +274,7 @@ namespace ArrowQuest.Data
                 { "weeklyCleared", d.WeeklyEventCleared },
                 { "weeklyDone", d.WeeklyEventsCompleted },
                 { "timeAttackBest", d.TimeAttackBest },
+                { "winStreak", d.WinStreak },
                 { "timeAttackPlays", d.TimeAttackPlays },
                 { "bossCleared", d.BossLevelsCleared },
                 { "extremeCleared", d.ExtremeLevelsCleared },
@@ -316,6 +318,7 @@ namespace ArrowQuest.Data
                 WeeklyEventCleared = MiniJson.GetInt(d, "weeklyCleared", 0),
                 WeeklyEventsCompleted = MiniJson.GetInt(d, "weeklyDone", 0),
                 TimeAttackBest = MiniJson.GetInt(d, "timeAttackBest", 0),
+                WinStreak = MiniJson.GetInt(d, "winStreak", 0),
                 TimeAttackPlays = MiniJson.GetInt(d, "timeAttackPlays", 0),
                 BossLevelsCleared = MiniJson.GetInt(d, "bossCleared", 0),
                 ExtremeLevelsCleared = MiniJson.GetInt(d, "extremeCleared", 0),

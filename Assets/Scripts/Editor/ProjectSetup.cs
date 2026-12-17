@@ -45,8 +45,8 @@ namespace ArrowQuest.EditorTools
         public const string DefaultPackageId = "com.slinqo.game";
 
         // Store release numbers. Raise both for every Google Play upload (versionCode must always grow).
-        public const string ReleaseVersion = "2.0.0";
-        public const int ReleaseVersionCode = 10; // the web-based Slinqo used 1 to 4
+        public const string ReleaseVersion = "2.1.0";
+        public const int ReleaseVersionCode = 11; // web Slinqo used 1 to 4; 10 was uploaded to the 2.0.0 closed-test draft
         // Google Play requires new apps and updates to target Android 16 (API 36) since 31 Aug 2026.
         public const int AndroidTargetSdk = 36;
         public const string AppIconPath = "Assets/Art/AppIcon.png";
