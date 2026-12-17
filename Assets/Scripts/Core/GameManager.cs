@@ -74,6 +74,12 @@ namespace ArrowQuest.Core
         public LevelResult LastResult { get; private set; }
         public bool TutorialActive { get; set; }
 
+        /// <summary>Map stage (10-level area inside the current world) shown on the level-select map.</summary>
+        public int CurrentStage { get; private set; }
+        /// <summary>Environment of a 0-based area (a new one every 10 levels).</summary>
+        public WorldData AreaTheme(int area) => EnvironmentCatalog.Get(area, Worlds);
+        public int CurrentArea => LevelCatalog.AreaIndex(CurrentWorld, CurrentStage);
+
         public event Action<long> CoinsChanged;
 
         public void Initialize(Services services)
@@ -109,7 +115,8 @@ namespace ArrowQuest.Core
             State.Set(GameState.Splash);
             UI.ShowScreen(UI.Splash);
             UI.Splash.SetProgress(0.1f);
-            ApplyWorldScenery(CurrentWorld);
+            CurrentStage = LevelCatalog.StageOf(Progress.CurrentLevel);
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel));
             UI.Splash.SetProgress(0.35f);
             yield return null;
             yield return Audio.GenerateClips();
@@ -139,7 +146,7 @@ namespace ArrowQuest.Core
             State.Set(GameState.MainMenu);
             Puzzle.Clear();
             Map.Hide();
-            ApplyWorldScenery(CurrentWorld);
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel));
             _s.Rig.SnapNext(); // the map lives far away from the valley: cut, don't fly
             _s.Rig.ShowMenuShot(Vector3.zero);
             Ads.SetContext(AdPlacementContext.MainMenu);
@@ -154,7 +161,8 @@ namespace ArrowQuest.Core
             UI.ShowScreen(UI.WorldSelect);
         }
 
-        public void OpenLevelSelect(int world)
+        /// <summary>Opens the 3D map of a world at a stage (-1 = the stage of the player's next level there).</summary>
+        public void OpenLevelSelect(int world, int stage = -1)
         {
             ResumeTime();
             if (!Progress.IsWorldUnlocked(world))
@@ -162,12 +170,27 @@ namespace ArrowQuest.Core
                 UI.Toast($"Finish {Worlds[world - 1].Title} to unlock {Worlds[world].Title}");
                 return;
             }
+            if (stage < 0)
+            {
+                int current = Progress.CurrentLevel;
+                stage = LevelCatalog.WorldOf(current) == world ? LevelCatalog.StageOf(current)
+                      : LevelCatalog.WorldOf(current) > world ? LevelCatalog.StagesInWorld(world) - 1 : 0;
+            }
+            stage = Mathf.Clamp(stage, 0, LevelCatalog.StagesInWorld(world) - 1);
+            if (stage > 0 && !Progress.IsStageUnlocked(world, stage))
+            {
+                UI.Toast($"Finish {EnvironmentCatalog.AreaName(LevelCatalog.AreaIndex(world, stage - 1))} to unlock this area");
+                return;
+            }
             Progress.SetCurrentWorld(world);
-            if (State.Current != GameState.LevelSelect) _s.Rig.SnapNext();
+            bool stageChanged = stage != CurrentStage || world != Map.World;
+            CurrentStage = stage;
+            if (State.Current != GameState.LevelSelect || stageChanged) _s.Rig.SnapNext();
             State.Set(GameState.LevelSelect);
             Puzzle.Clear();
-            ApplyAtmosphere(world);
-            Map.Show(world, Worlds[world], Progress, Rewards);
+            int area = LevelCatalog.AreaIndex(world, stage);
+            ApplyAtmosphere(area);
+            Map.Show(world, stage, AreaTheme(area), Progress, Rewards);
             Ads.SetContext(AdPlacementContext.LevelSelect);
             UI.ShowScreen(UI.LevelSelect);
         }
@@ -200,11 +223,12 @@ namespace ArrowQuest.Core
             UI.Transition(() =>
             {
                 CurrentLevel = def;
-                int world = def.WorldIndex >= 0 ? def.WorldIndex : CurrentWorld;
+                int area = def.Number > 0 ? LevelCatalog.AreaOf(def.Number) : LevelCatalog.AreaOf(Progress.CurrentLevel);
+                if (def.Number > 0) CurrentStage = LevelCatalog.StageOf(def.Number);
                 Map.Hide();
-                ApplyWorldScenery(world);
+                ApplyWorldScenery(area);
                 _s.Rig.SnapNext();
-                Puzzle.Load(def, board(), Worlds[world], Config.Rules);
+                Puzzle.Load(def, board(), AreaTheme(area), Config.Rules);
                 _s.Selection.ResetCursor();
                 _s.Selection.Enabled = true;
                 State.Set(GameState.Playing);
@@ -220,7 +244,18 @@ namespace ArrowQuest.Core
             if (IsDailyChallenge || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
             int next = CurrentLevel.Number + 1;
             if (!Levels.Exists(next)) { UI.Toast("You finished every level. Amazing!"); OpenMainMenu(); return; }
-            if (LevelCatalog.WorldOf(next) != CurrentLevel.WorldIndex) { OpenLevelSelect(LevelCatalog.WorldOf(next)); return; }
+            if (LevelCatalog.StartsArea(next))
+            {
+                // A new 3D environment every 10 levels: show its map and celebrate.
+                OpenLevelSelect(LevelCatalog.WorldOf(next), LevelCatalog.StageOf(next));
+                if (Progress.IsLevelUnlocked(next) && Data.CelebratedArea < LevelCatalog.AreaOf(next))
+                {
+                    Data.CelebratedArea = LevelCatalog.AreaOf(next);
+                    _s.Save.MarkDirty();
+                    UI.AreaUnlocked.Present(LevelCatalog.AreaOf(next));
+                }
+                return;
+            }
             Ads.MaybeShowInterstitial(() => StartLevel(next));
         }
 
@@ -239,7 +274,8 @@ namespace ArrowQuest.Core
         {
             ResumeTime();
             if (IsDailyChallenge) OpenMainMenu();
-            else OpenLevelSelect(CurrentLevel != null && CurrentLevel.WorldIndex >= 0 ? CurrentLevel.WorldIndex : CurrentWorld);
+            else if (CurrentLevel != null && CurrentLevel.WorldIndex >= 0) OpenLevelSelect(CurrentLevel.WorldIndex, LevelCatalog.StageOf(CurrentLevel.Number));
+            else OpenLevelSelect(CurrentWorld);
         }
 
         // ------------------------------------------------------------------ In-level actions
@@ -424,19 +460,25 @@ namespace ArrowQuest.Core
         public void SaveNow() => _s.Save.SaveNow();
 
         // ------------------------------------------------------------------ Environment
-        private void ApplyAtmosphere(int world)
+        private void ApplyAtmosphere(int area)
         {
-            if (_atmosphereWorld == world) return;
-            _atmosphereWorld = world;
-            _s.Environment.ApplyAtmosphere(Worlds[world]);
+            if (_atmosphereWorld == area) return;
+            _atmosphereWorld = area;
+            _s.Environment.ApplyAtmosphere(AreaTheme(area));
         }
 
-        /// <summary>Shows (building on first use) the gameplay-area scenery of a world.</summary>
+        /// <summary>Shows (building on first use) the gameplay-area scenery of an area. Keeps a few cached.</summary>
         private void ApplyWorldScenery(int world)
         {
             ApplyAtmosphere(world);
             if (!_gameplayScenery.ContainsKey(world))
             {
+                if (_gameplayScenery.Count >= 3)
+                {
+                    int drop = -1;
+                    foreach (int k in _gameplayScenery.Keys) if (k != world && (drop < 0 || Mathf.Abs(k - world) > Mathf.Abs(drop - world))) drop = k;
+                    if (drop >= 0) { Destroy(_gameplayScenery[drop].gameObject); _gameplayScenery.Remove(drop); }
+                }
                 var river = new List<Vector3>();
                 for (int i = 0; i <= 14; i++)
                 {
@@ -460,7 +502,7 @@ namespace ArrowQuest.Core
                         return false;
                     }
                 };
-                _gameplayScenery[world] = _s.Environment.BuildScenery(transform, Worlds[world], area);
+                _gameplayScenery[world] = _s.Environment.BuildScenery(transform, AreaTheme(world), area);
             }
             foreach (KeyValuePair<int, Transform> kv in _gameplayScenery) kv.Value.gameObject.SetActive(kv.Key == world);
         }

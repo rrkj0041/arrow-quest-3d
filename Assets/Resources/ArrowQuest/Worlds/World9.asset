@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77abdeae9c2a6754fab9e897cc356644, type: 3}
+  m_Name: World9
+  m_EditorClassIdentifier: ArrowQuest.Runtime::ArrowQuest.Data.WorldData
+  WorldIndex: 8
+  Title: Mushroom Marsh
+  Tagline: Giant glowing mushrooms in a misty swamp.
+  SkyTop: {r: 0.25, g: 0.3, b: 0.55, a: 1}
+  SkyHorizon: {r: 0.6, g: 0.75, b: 0.7, a: 1}
+  FogColor: {r: 0.55, g: 0.7, b: 0.65, a: 1}
+  FogStart: 28
+  FogEnd: 120
+  SunColor: {r: 0.9, g: 0.95, b: 1, a: 1}
+  SunIntensity: 0.95
+  AmbientSky: {r: 0.65, g: 0.75, b: 0.85, a: 1}
+  AmbientGround: {r: 0.3, g: 0.38, b: 0.32, a: 1}
+  Ground: {r: 0.32, g: 0.48, b: 0.35, a: 1}
+  MountainRock: {r: 0.3, g: 0.35, b: 0.4, a: 1}
+  MountainCap: {r: 0.45, g: 0.65, b: 0.5, a: 1}
+  SnowLine: 0.7
+  MountainScale: 1
+  LowMountains: 0
+  GlowingCaps: 0
+  FloatingIslands: 0
+  HasRiver: 1
+  Trees: 7
+  TreeDensity: 70
+  Foliage: {r: 0.85, g: 0.3, b: 0.6, a: 1}
+  FoliageCap: {r: 1, g: 1, b: 1, a: 1}
+  Trunk: {r: 0.92, g: 0.88, b: 0.78, a: 1}
+  Crystals: 1
+  CrystalColor: {r: 0.4, g: 1, b: 0.8, a: 1}
+  GlowingCrystals: 1
+  Huts: 0
+  Ruins: 0
+  Water: {r: 0.3, g: 0.5, b: 0.4, a: 1}
+  WaterGlows: 0
+  Flowers: 0
+  Clouds: 0
+  Snowfall: 0
+  BoardTop: {r: 0.88, g: 0.95, b: 0.88, a: 1}
+  BoardSide: {r: 0.4, g: 0.32, b: 0.5, a: 1}
+  CellDark: {r: 0.78, g: 0.88, b: 0.8, a: 1}
+  Trail: {r: 0.85, g: 0.95, b: 0.82, a: 1}
+  UiAccent: {r: 0.75, g: 0.35, b: 0.95, a: 1}
+  SceneSeed: 0

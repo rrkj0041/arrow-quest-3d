@@ -28,10 +28,10 @@ namespace ArrowQuest.Economy
     /// </summary>
     public sealed class RewardManager
     {
-        public const int WorldCompletionReward = 250;
+        public const int WorldCompletionReward = 500;
         /// <summary>Stars needed in a world for each milestone chest, and the coins inside.</summary>
-        public static readonly int[] ChestStars = { 15, 35, 60 };
-        public static readonly int[] ChestCoins = { 50, 100, 200 };
+        public static readonly int[] ChestStars = { 30, 120, 270 };   // per world (a 100-level world has 300 stars)
+        public static readonly int[] ChestCoins = { 100, 250, 500 };
 
         private readonly CurrencyManager _currency;
         private readonly EconomyConfig _config;

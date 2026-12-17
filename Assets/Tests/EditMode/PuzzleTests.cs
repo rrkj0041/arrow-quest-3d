@@ -212,7 +212,7 @@ namespace ArrowQuest.Tests
         }
 
         [Test]
-        public void AllHundredLevels_AreValidAndSolvable()
+        public void All999Levels_AreValidAndSolvable()
         {
             var rules = PuzzleRules.Baseline();
             List<LevelDefinition> all = LevelCatalog.BuildAll();

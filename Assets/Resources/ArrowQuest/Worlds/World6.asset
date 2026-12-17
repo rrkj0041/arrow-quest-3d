@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77abdeae9c2a6754fab9e897cc356644, type: 3}
+  m_Name: World6
+  m_EditorClassIdentifier: ArrowQuest.Runtime::ArrowQuest.Data.WorldData
+  WorldIndex: 5
+  Title: Autumn Woods
+  Tagline: Orange leaves, red maples and cosy cabins.
+  SkyTop: {r: 0.36, g: 0.56, b: 0.86, a: 1}
+  SkyHorizon: {r: 1, g: 0.86, b: 0.7, a: 1}
+  FogColor: {r: 0.98, g: 0.84, b: 0.7, a: 1}
+  FogStart: 35
+  FogEnd: 140
+  SunColor: {r: 1, g: 0.88, b: 0.7, a: 1}
+  SunIntensity: 1.1
+  AmbientSky: {r: 0.95, g: 0.82, b: 0.7, a: 1}
+  AmbientGround: {r: 0.5, g: 0.32, b: 0.2, a: 1}
+  Ground: {r: 0.78, g: 0.55, b: 0.3, a: 1}
+  MountainRock: {r: 0.55, g: 0.38, b: 0.3, a: 1}
+  MountainCap: {r: 0.85, g: 0.45, b: 0.2, a: 1}
+  SnowLine: 0.7
+  MountainScale: 1
+  LowMountains: 0
+  GlowingCaps: 0
+  FloatingIslands: 0
+  HasRiver: 1
+  Trees: 2
+  TreeDensity: 70
+  Foliage: {r: 0.95, g: 0.45, b: 0.12, a: 1}
+  FoliageCap: {r: 1, g: 1, b: 1, a: 1}
+  Trunk: {r: 0.4, g: 0.25, b: 0.15, a: 1}
+  Crystals: 0
+  CrystalColor: {r: 0.6, g: 0.9, b: 1, a: 1}
+  GlowingCrystals: 0
+  Huts: 1
+  Ruins: 0
+  Water: {r: 0.35, g: 0.6, b: 0.8, a: 1}
+  WaterGlows: 0
+  Flowers: 0
+  Clouds: 0
+  Snowfall: 0
+  BoardTop: {r: 1, g: 0.9, b: 0.75, a: 1}
+  BoardSide: {r: 0.7, g: 0.38, b: 0.2, a: 1}
+  CellDark: {r: 0.94, g: 0.8, b: 0.62, a: 1}
+  Trail: {r: 0.98, g: 0.82, b: 0.55, a: 1}
+  UiAccent: {r: 0.95, g: 0.45, b: 0.15, a: 1}
+  SceneSeed: 0

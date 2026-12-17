@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 namespace ArrowQuest.Gameplay
 {
     /// <summary>
-    /// 3D adventure map for one world: a winding trail through the themed valley with one
+    /// 3D adventure map for one area (10 levels of a world, in that area's own environment): a winding trail through the themed valley with one
     /// pedestal per level (completed = gold with stars, current = glowing, locked = grey with
     /// a lock), milestone chests and a goal flag. Drag to scroll, tap a node to play.
     /// Built from the same reusable scenery system as the gameplay area.
@@ -37,6 +37,9 @@ namespace ArrowQuest.Gameplay
         private readonly RaycastHit[] _hits = new RaycastHit[8];
 
         public int World { get; private set; } = -1;
+        public int Stage { get; private set; } = -1;
+        private int _area = -1;
+        private int _first = 1;
         public event Action<int> LevelTapped;      // unlocked level
         public event Action<int> LockedTapped;     // locked level
 
@@ -60,7 +63,7 @@ namespace ArrowQuest.Gameplay
         private static List<Vector3> TrailPoints()
         {
             var pts = new List<Vector3>();
-            for (float i = 0.2f; i <= LevelCatalog.LevelsPerWorld + 1.2f; i += 0.25f)
+            for (float i = 0.2f; i <= LevelCatalog.LevelsPerStage + 1.2f; i += 0.25f)
             {
                 float z = (i - 1) * NodeSpacing;
                 float x = Mathf.Sin(i * 0.75f) * 3.2f + Mathf.Sin(i * 0.23f) * 1.2f;
@@ -70,22 +73,35 @@ namespace ArrowQuest.Gameplay
         }
 
         /// <summary>Shows (building on first use) the map of a world and refreshes node states.</summary>
-        public void Show(int world, WorldData theme, ProgressManager progress, RewardManager rewards)
+        public void Show(int world, int stage, WorldData theme, ProgressManager progress, RewardManager rewards)
         {
             _active = true;
-            if (World != world)
+            int area = LevelCatalog.AreaIndex(world, stage);
+            _first = LevelCatalog.FirstLevelOfStage(world, stage);
+            if (_area != area)
             {
-                foreach (KeyValuePair<int, Transform> kv in _worldRoots) kv.Value.gameObject.SetActive(kv.Key == world);
-                if (!_worldRoots.ContainsKey(world)) _worldRoots[world] = BuildStatic(world, theme);
-                World = world;
+                // Keep at most three area maps alive (memory on WebGL / phones).
+                if (!_worldRoots.ContainsKey(area) && _worldRoots.Count >= 3)
+                {
+                    int drop = -1;
+                    foreach (int k in _worldRoots.Keys) if (drop < 0 || Mathf.Abs(k - area) > Mathf.Abs(drop - area)) drop = k;
+                    Destroy(_worldRoots[drop].gameObject);
+                    _worldRoots.Remove(drop);
+                }
+                foreach (KeyValuePair<int, Transform> kv in _worldRoots) kv.Value.gameObject.SetActive(kv.Key == area);
+                if (!_worldRoots.ContainsKey(area)) _worldRoots[area] = BuildStatic(area, theme);
+                _area = area;
             }
-            _worldRoots[world].gameObject.SetActive(true);
+            World = world;
+            Stage = stage;
+            _worldRoots[area].gameObject.SetActive(true);
             RebuildNodes(world, theme, progress);
 
-            int current = Mathf.Clamp(progress.CurrentLevel - LevelCatalog.FirstLevelOfWorld(world) + 1, 1, LevelCatalog.LevelsPerWorld);
-            if (!progress.IsLevelUnlocked(LevelCatalog.FirstLevelOfWorld(world))) current = 1;
+            int count = LevelCatalog.LastLevelOfStage(world, stage) - _first + 1;
+            int current = Mathf.Clamp(progress.CurrentLevel - _first + 1, 1, count);
+            if (!progress.IsLevelUnlocked(_first)) current = 1;
             _minScroll = -1f;
-            _maxScroll = (LevelCatalog.LevelsPerWorld - 1) * NodeSpacing + 2f;
+            _maxScroll = (count - 1) * NodeSpacing + 2f;
             _scroll = Mathf.Clamp(NodePosition(current).z - MapOrigin.z + 2.5f, _minScroll, _maxScroll);
             _velocity = 0f;
             _rig.ShowMap(new Vector3(MapOrigin.x, 0f, MapOrigin.z), _scroll);
@@ -98,7 +114,7 @@ namespace ArrowQuest.Gameplay
 
         private Transform BuildStatic(int world, WorldData theme)
         {
-            var root = new GameObject("Map_World" + (world + 1)).transform;
+            var root = new GameObject("Map_Area" + (world + 1)).transform;
             root.SetParent(transform, false);
             List<Vector3> trail = TrailPoints();
 
@@ -116,10 +132,10 @@ namespace ArrowQuest.Gameplay
 
             var area = new EnvironmentBuilder.Area
             {
-                Center = MapOrigin + new Vector3(0f, 0f, LevelCatalog.LevelsPerWorld * NodeSpacing * 0.5f),
+                Center = MapOrigin + new Vector3(0f, 0f, LevelCatalog.LevelsPerStage * NodeSpacing * 0.5f),
                 HalfWidth = 26f,
-                HalfDepth = LevelCatalog.LevelsPerWorld * NodeSpacing * 0.5f + 16f,
-                Seed = 500 + world,
+                HalfDepth = LevelCatalog.LevelsPerStage * NodeSpacing * 0.5f + 16f,
+                Seed = 500 + world, // world here is the area index
                 MountainsMostlyBehind = false,
                 River = river,
                 KeepClear = p =>
@@ -134,7 +150,7 @@ namespace ArrowQuest.Gameplay
             _env.BuildScenery(root, theme, area);
 
             // Goal flag at the end of the trail.
-            Vector3 goal = NodePosition(LevelCatalog.LevelsPerWorld) + new Vector3(0f, 0f, NodeSpacing * 0.9f);
+            Vector3 goal = NodePosition(LevelCatalog.LevelsPerStage) + new Vector3(0f, 0f, NodeSpacing * 0.9f);
             EnvironmentBuilder.Spawn(root, "FlagPole", ProceduralMeshes.Cylinder(0.06f, 2.4f, 6), new[] { _materials.Lit(new Color(0.85f, 0.85f, 0.9f), 0.6f, 0.6f, "pole") }, goal, Quaternion.identity, Vector3.one, true, false);
             Transform flag = EnvironmentBuilder.Spawn(root, "Flag", ProceduralMeshes.RoundedBox(new Vector3(0.9f, 0.55f, 0.05f), 0.02f, 1), new[] { _materials.Lit(theme.UiAccent, 0f, 0.4f, "flag") }, goal + new Vector3(0.45f, 2.05f, 0f), Quaternion.identity, Vector3.one, true, false);
             flag.gameObject.isStatic = false;
@@ -154,10 +170,11 @@ namespace ArrowQuest.Gameplay
             Material baseMat = _materials.Lit(new Color(0.95f, 0.97f, 1f), 0f, 0.4f, "nodebase");
             Material starOn = _materials.Lit(new Color(1f, 0.82f, 0.15f), 0.2f, 0.8f, "staron");
             Material starOff = _materials.Lit(new Color(0.45f, 0.5f, 0.62f), 0f, 0.3f, "staroff");
-            int first = LevelCatalog.FirstLevelOfWorld(world);
+            int first = _first;
             int currentLevel = progress.CurrentLevel;
+            int count = LevelCatalog.LastLevelOfStage(world, Stage) - first + 1;
 
-            for (int i = 1; i <= LevelCatalog.LevelsPerWorld; i++)
+            for (int i = 1; i <= count; i++)
             {
                 int level = first + i - 1;
                 bool unlocked = progress.IsLevelUnlocked(level);
@@ -207,7 +224,8 @@ namespace ArrowQuest.Gameplay
             }
 
             // Player marker: a small arrow tile hovering over the current node.
-            int markerIndex = Mathf.Clamp(currentLevel - first + 1, 1, LevelCatalog.LevelsPerWorld);
+            int markerIndex = Mathf.Clamp(currentLevel - first + 1, 1, count);
+            if (currentLevel > first + count - 1) markerIndex = 0; // area finished: no marker
             if (!progress.IsLevelUnlocked(first)) markerIndex = 0;
             if (markerIndex > 0)
             {

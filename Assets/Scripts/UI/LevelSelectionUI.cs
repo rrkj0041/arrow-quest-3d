@@ -19,35 +19,47 @@ namespace ArrowQuest.UI
         private CoinCounter _coins;
         private UIButton _play;
         private readonly UIButton[] _chests = new UIButton[3];
+        private UIButton _prev, _next;
+        private TextMeshProUGUI _areaInfo;
 
         protected override void Build()
         {
             Image shade = UIFactory.Image(Root, "TopShade", null, Color.white);
             RectTransform ts = shade.rectTransform;
             ts.anchorMin = new Vector2(0f, 1f); ts.anchorMax = new Vector2(1f, 1f); ts.pivot = new Vector2(0.5f, 1f);
-            ts.offsetMin = new Vector2(-200f, -380f); ts.offsetMax = new Vector2(200f, 200f);
+            ts.offsetMin = new Vector2(-200f, -460f); ts.offsetMax = new Vector2(200f, 200f);
             shade.gameObject.AddComponent<UIGradient>().Set(new Color(0.03f, 0.12f, 0.35f, 0.65f), new Color(0.03f, 0.12f, 0.35f, 0f));
             UIButton back = UIFactory.RoundButton(Root, "back", UITheme.Blue, 120f, () => Game.OpenWorldSelect());
             UIFactory.Place(back.Rect, new Vector2(0f, 1f), new Vector2(100f, -96f), new Vector2(120f, 120f));
             _coins = UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
 
             Image plate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
-            UIFactory.Place(plate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(520f, 120f));
+            UIFactory.Place(plate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(600f, 130f));
             _title = UIFactory.Heading(plate.rectTransform, "", UITheme.FontLarge, Color.white);
             UIFactory.Stretch(_title.rectTransform, 20, 20, 6, 40);
             _stars = UIFactory.Text(plate.rectTransform, "", 30f, UITheme.Gold);
-            UIFactory.Place(_stars.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(480f, 40f));
+            UIFactory.Place(_stars.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(580f, 40f));
 
             // Chest column on the left, on a dark plate so captions read on snow.
             Image chestPlate = UIFactory.Image(Root, "ChestPlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
-            UIFactory.Place(chestPlate.rectTransform, new Vector2(0f, 1f), new Vector2(130f, -540f), new Vector2(210f, 640f));
+            UIFactory.Place(chestPlate.rectTransform, new Vector2(0f, 1f), new Vector2(130f, -600f), new Vector2(210f, 640f));
             for (int i = 0; i < 3; i++)
             {
                 int chest = i;
                 UIButton b = UIFactory.RoundButton(Root, "chest", UITheme.Yellow, 120f, () => OnChest(chest), RewardManager.ChestStars[i] + " stars");
-                UIFactory.Place(b.Rect, new Vector2(0f, 1f), new Vector2(130f, -330f - i * 200f), new Vector2(120f, 120f));
+                UIFactory.Place(b.Rect, new Vector2(0f, 1f), new Vector2(130f, -390f - i * 200f), new Vector2(120f, 120f));
                 _chests[i] = b;
             }
+
+            // Area (environment) switcher: one area per 10 levels.
+            Image areaPlate = UIFactory.Image(Root, "AreaPlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            UIFactory.Place(areaPlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -205f), new Vector2(460f, 64f));
+            _areaInfo = UIFactory.Text(areaPlate.rectTransform, "", UITheme.FontSmall, Color.white);
+            UIFactory.Stretch(_areaInfo.rectTransform, 10, 10, 4, 4);
+            _prev = UIFactory.RoundButton(Root, "left", UITheme.Blue, 110f, () => Game.OpenLevelSelect(Game.CurrentWorld, Game.CurrentStage - 1));
+            UIFactory.Place(_prev.Rect, new Vector2(0.5f, 1f), new Vector2(-310f, -205f), new Vector2(110f, 110f));
+            _next = UIFactory.RoundButton(Root, "right", UITheme.Blue, 110f, () => Game.OpenLevelSelect(Game.CurrentWorld, Game.CurrentStage + 1));
+            UIFactory.Place(_next.Rect, new Vector2(0.5f, 1f), new Vector2(310f, -205f), new Vector2(110f, 110f));
 
             _play = UIFactory.Button(Root, "PLAY", UITheme.Green, new Vector2(560f, 160f), () => Game.StartLevel(TargetLevel()), "play", 64f);
             UIFactory.Place(_play.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(560f, 160f));
@@ -61,7 +73,7 @@ namespace ArrowQuest.UI
         private int TargetLevel()
         {
             int world = Game.CurrentWorld;
-            int first = LevelCatalog.FirstLevelOfWorld(world), last = LevelCatalog.LastLevelOfWorld(world);
+            int first = LevelCatalog.FirstLevelOfStage(world, Game.CurrentStage), last = LevelCatalog.LastLevelOfStage(world, Game.CurrentStage);
             for (int n = first; n <= last; n++)
                 if (Game.Progress.IsLevelUnlocked(n) && !Game.Progress.IsCompleted(n)) return n;
             // Everything here done: replay the lowest-star level.
@@ -104,8 +116,15 @@ namespace ArrowQuest.UI
         {
             int world = Game.CurrentWorld;
             _coins.SetImmediate(Game.Currency.Balance);
-            _title.text = Game.Worlds[world].Title.ToUpperInvariant();
-            _stars.text = $"{Game.Progress.StarsInWorld(world)} / {LevelCatalog.LevelsPerWorld * 3} stars";
+            int stage = Game.CurrentStage;
+            _title.text = Game.AreaTheme(Game.CurrentArea).Title.ToUpperInvariant();
+            _stars.text = $"{Game.Worlds[world].Title}  •  {Game.Progress.StarsInWorld(world)} / {LevelCatalog.LevelsInWorld(world) * 3} stars";
+            int stages = LevelCatalog.StagesInWorld(world);
+            _areaInfo.text = $"Area {stage + 1}/{stages}  •  Levels {LevelCatalog.FirstLevelOfStage(world, stage)}-{LevelCatalog.LastLevelOfStage(world, stage)}";
+            _prev.gameObject.SetActive(stage > 0);
+            bool nextExists = stage + 1 < stages;
+            _next.gameObject.SetActive(nextExists);
+            if (nextExists) _next.Icon.color = Game.Progress.IsStageUnlocked(world, stage + 1) ? Color.white : new Color(1f, 1f, 1f, 0.4f);
             int target = TargetLevel();
             _play.SetText(Game.Progress.IsCompleted(target) ? "REPLAY " + target : "PLAY " + target);
             RefreshChests();

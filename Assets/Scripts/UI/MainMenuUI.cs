@@ -88,7 +88,7 @@ namespace ArrowQuest.UI
             int current = Game.Progress.CurrentLevel;
             int world = LevelCatalog.WorldOf(current);
             _continue.SetText("LEVEL " + current);
-            _progress.text = $"{Game.Worlds[world].Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} levels cleared";
+            _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} cleared";
             _stars.text = Game.Data.TotalStars.ToString();
             _daily.SetText(Game.DailyChallenge.CompletedToday ? "DAILY DONE!" : "DAILY CHALLENGE");
             _reward.SetBadge(Game.DailyReward.CanClaim ? "!" : null);

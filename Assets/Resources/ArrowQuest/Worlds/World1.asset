@@ -21,19 +21,26 @@ MonoBehaviour:
   FogStart: 35
   FogEnd: 140
   SunColor: {r: 1, g: 0.97, b: 0.9, a: 1}
+  SunIntensity: 1.1
   AmbientSky: {r: 0.72, g: 0.82, b: 1, a: 1}
   AmbientGround: {r: 0.45, g: 0.5, b: 0.62, a: 1}
   Ground: {r: 0.93, g: 0.96, b: 1, a: 1}
   MountainRock: {r: 0.42, g: 0.5, b: 0.66, a: 1}
   MountainCap: {r: 1, g: 1, b: 1, a: 1}
   SnowLine: 0.55
+  MountainScale: 1
+  LowMountains: 0
+  GlowingCaps: 0
   FloatingIslands: 0
+  HasRiver: 1
   Trees: 0
+  TreeDensity: 70
   Foliage: {r: 0.16, g: 0.48, b: 0.36, a: 1}
   FoliageCap: {r: 1, g: 1, b: 1, a: 1}
   Trunk: {r: 0.45, g: 0.3, b: 0.2, a: 1}
   Crystals: 1
   CrystalColor: {r: 0.6, g: 0.9, b: 1, a: 1}
+  GlowingCrystals: 0
   Huts: 1
   Ruins: 0
   Water: {r: 0.62, g: 0.85, b: 0.98, a: 1}
@@ -46,3 +53,4 @@ MonoBehaviour:
   CellDark: {r: 0.76, g: 0.87, b: 0.98, a: 1}
   Trail: {r: 0.98, g: 0.99, b: 1, a: 1}
   UiAccent: {r: 0.3, g: 0.7, b: 1, a: 1}
+  SceneSeed: 0

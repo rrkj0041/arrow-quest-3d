@@ -106,6 +106,26 @@ namespace ArrowQuest.Core
             yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
             yield return Shot("gameplay_level30");
 
+            // Environment tour: one new area every 10 levels, ten biomes with different moods.
+            g.Data.HighestUnlockedLevel = Progression.LevelCatalog.TotalLevels;
+            g.Data.HighestUnlockedWorld = Progression.LevelCatalog.WorldCount - 1;
+            foreach (int level in new[] { 15, 105, 235, 345, 465, 525, 615, 735, 845, 995 })
+            {
+                g.StartLevel(level);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 15f);
+                yield return Shot("env_level" + level);
+            }
+            g.OpenWorldSelect();
+            yield return Shot("world_select_all");
+            g.OpenLevelSelect(5, 2);
+            yield return Shot("map_autumn_area3");
+            g.UI.AreaUnlocked.Present(Progression.LevelCatalog.AreaOf(721));
+            yield return Shot("area_unlocked_popup");
+            g.UI.CloseAllPopups();
+            g.OpenLevelSelect(8, 3);
+            yield return Shot("map_marsh_night");
+
             Debug.Log("[ScreenshotTour] done");
             Application.Quit();
         }

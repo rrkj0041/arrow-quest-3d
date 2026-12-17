@@ -20,7 +20,7 @@ namespace ArrowQuest.Data
         public static List<LevelDefinition> LoadOrDefault()
         {
             var db = Resources.Load<LevelDatabase>(ResourcePath);
-            if (db != null && db.Levels != null && db.Levels.Count >= LevelCatalog.LevelsPerWorld) return db.Levels;
+            if (db != null && db.Levels != null && db.Levels.Count == LevelCatalog.TotalLevels) return db.Levels;
             return LevelCatalog.BuildAll();
         }
     }

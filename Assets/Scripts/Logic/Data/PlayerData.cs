@@ -42,6 +42,8 @@ namespace ArrowQuest.Data
 
         // Tutorial
         public bool TutorialCompleted;
+        /// <summary>Highest area whose "new area unlocked" popup was shown (one per 10 levels).</summary>
+        public int CelebratedArea;
 
         // Ads bookkeeping (frequency caps survive restarts)
         public string RewardedAdsDate = "";

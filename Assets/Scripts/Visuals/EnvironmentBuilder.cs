@@ -92,6 +92,7 @@ namespace ArrowQuest.Visuals
             sh.AddDirectionalLight(Vector3.down, t.AmbientGround * 0.35f, 1f);
             RenderSettings.ambientProbe = sh;
             Sun.color = t.SunColor;
+            Sun.intensity = t.SunIntensity;
 
             if (_snow != null)
             {
@@ -156,11 +157,11 @@ namespace ArrowQuest.Visuals
         {
             var root = new GameObject("Scenery_" + t.Title).transform;
             root.SetParent(parent, false);
-            var rng = new DeterministicRandom(DeterministicRandom.CombineSeed(a.Seed, t.WorldIndex, 77));
+            var rng = new DeterministicRandom(DeterministicRandom.CombineSeed(a.Seed, t.WorldIndex, t.SceneSeed, 77));
 
-            Material ground = _materials.Lit(t.Ground, 0f, t.WorldIndex == 0 ? 0.35f : 0.15f, "ground");
+            Material ground = _materials.Lit(t.Ground, 0f, t.Snowfall ? 0.35f : 0.15f, "ground");
             Material rock = _materials.Lit(t.MountainRock, 0f, 0.1f, "rock");
-            Material cap = t.WorldIndex == 3 ? _materials.Unlit(t.MountainCap, "lavacap") : _materials.Lit(t.MountainCap, 0f, 0.3f, "cap");
+            Material cap = t.GlowingCaps ? _materials.Unlit(t.MountainCap, "lavacap") : _materials.Lit(t.MountainCap, 0f, 0.3f, "cap");
             Material foliage = _materials.Lit(t.Foliage, 0f, 0.15f, "leaf");
             Material foliageCap = _materials.Lit(t.FoliageCap, 0f, 0.4f, "leafcap");
             Material trunk = _materials.Lit(t.Trunk, 0f, 0.1f, "trunk");
@@ -172,12 +173,12 @@ namespace ArrowQuest.Visuals
                 a.Center + Vector3.down * (t.FloatingIslands ? 6f : 0.02f), Quaternion.identity, Vector3.one, false, true);
 
             // River / lava flow.
-            if (a.River != null && a.River.Count > 1)
+            if (t.HasRiver && a.River != null && a.River.Count > 1)
             {
                 Material water = t.WaterGlows ? _materials.Unlit(t.Water, "lava") : _materials.Lit(t.Water, 0f, 0.9f, "water");
                 var river = Spawn(root, "River", ProceduralMeshes.Ribbon(a.River, 3.2f, 0.03f), new[] { water }, Vector3.zero, Quaternion.identity, Vector3.one, false, true);
                 if (t.FloatingIslands) river.gameObject.SetActive(false);
-                else if (t.Huts || t.Trees == TreeStyle.RoundAndPine) AddBridges(root, a.River, t, rng);
+                else if (t.Huts || t.Trees == TreeStyle.RoundAndPine || t.Trees == TreeStyle.Round || t.Trees == TreeStyle.Palm) AddBridges(root, a.River, t, rng);
             }
 
             // Mountain ring.
@@ -191,9 +192,9 @@ namespace ArrowQuest.Visuals
                 float dist = 1f + (float)rng.NextDouble() * 0.6f;
                 var dir = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
                 Vector3 pos = a.Center + new Vector3(dir.x * (a.HalfWidth + 30f) * dist, 0f, dir.z * (a.HalfDepth + 30f) * dist);
-                float s = 14f + (float)rng.NextDouble() * 20f;
+                float s = (14f + (float)rng.NextDouble() * 20f) * t.MountainScale;
                 float h = s * (0.8f + (float)rng.NextDouble() * 0.6f);
-                if (t.WorldIndex == 2) h *= 0.45f; // dunes are low
+                if (t.LowMountains) h *= 0.45f; // dunes are low
                 int variant = rng.Next(0, 6);
                 if (t.FloatingIslands)
                 {
@@ -208,7 +209,7 @@ namespace ArrowQuest.Visuals
             }
 
             // Trees, crystals, flowers, ruins inside the area (outside KeepClear).
-            int treeCount = t.Trees == TreeStyle.None ? 0 : 70;
+            int treeCount = t.Trees == TreeStyle.None ? 0 : Mathf.Clamp(t.TreeDensity, 0, 140);
             for (int i = 0; i < treeCount; i++)
             {
                 if (!TryPoint(a, rng, 3f, out Vector3 p)) continue;
@@ -231,12 +232,21 @@ namespace ArrowQuest.Visuals
                     case TreeStyle.Cactus:
                         Spawn(root, "Cactus", ProceduralMeshes.Cactus(v), new[] { foliage }, p, rot, Vector3.one * sc, true, false);
                         break;
+                    case TreeStyle.Round:
+                        Spawn(root, "Tree", ProceduralMeshes.RoundTree(v), new[] { trunk, foliage }, p, rot, Vector3.one * sc * 1.25f, true, false);
+                        break;
+                    case TreeStyle.Mushroom:
+                        Spawn(root, "Mushroom", ProceduralMeshes.Mushroom(v), new[] { trunk, rng.Next(0, 3) == 0 ? _materials.Unlit(Color.Lerp(t.Foliage, Color.white, 0.25f), "shroomglow") : foliage }, p, rot, Vector3.one * sc * 1.6f, true, false);
+                        break;
+                    case TreeStyle.Palm:
+                        Spawn(root, "Palm", ProceduralMeshes.Palm(v), new[] { trunk, foliage }, p, rot, Vector3.one * sc * 1.3f, true, false);
+                        break;
                 }
             }
 
             if (t.Crystals)
             {
-                Material crystal = _materials.Lit(t.CrystalColor, 0.1f, 0.95f, "crystal");
+                Material crystal = t.GlowingCrystals ? _materials.Unlit(t.CrystalColor, "crystalglow") : _materials.Lit(t.CrystalColor, 0.1f, 0.95f, "crystal");
                 for (int i = 0; i < 16; i++)
                 {
                     if (!TryPoint(a, rng, 2f, out Vector3 p)) continue;

@@ -7,17 +7,23 @@ using ArrowQuest.Util;
 namespace ArrowQuest.Progression
 {
     /// <summary>
-    /// Builds the 100 level configurations (5 worlds x 20). Levels 1-3 are hand-authored
-    /// tutorial boards; the rest come from the seeded generator with parameters that ramp
-    /// smoothly inside each difficulty tier:
-    ///   1-10 Tutorial, 11-25 Easy, 26-50 Medium, 51-75 Advanced, 76-100 Expert.
+    /// Builds the 999 level configurations: 10 worlds (biomes) of 100 levels, the last has 99.
+    /// Every 10 levels form an "area" with its own environment (a variant of the world's biome),
+    /// so a new 3D environment unlocks every 10 levels and a new biome every 100.
+    /// Levels 1-3 are hand-authored tutorial boards; the rest come from the seeded generator
+    /// with parameters that ramp smoothly inside each difficulty tier:
+    ///   1-10 Tutorial, 11-60 Easy, 61-200 Medium, 201-500 Advanced, 501-999 Expert.
+    /// Boards are generated lazily (and cached) by LevelRepository, so 999 levels cost nothing at startup.
     /// The same catalog is used by the game, the editor validation menu and the tests.
     /// </summary>
     public static class LevelCatalog
     {
-        public const int LevelsPerWorld = 20;
-        public const int WorldCount = 5;
-        public const int TotalLevels = LevelsPerWorld * WorldCount;
+        public const int TotalLevels = 999;
+        public const int WorldCount = 10;
+        public const int LevelsPerWorld = 100;
+        /// <summary>Levels per area (one environment and one screen of the adventure map).</summary>
+        public const int LevelsPerStage = 10;
+        public const int AreaCount = (TotalLevels + LevelsPerStage - 1) / LevelsPerStage;
         public const int SeedSalt = 0xA770;
 
         /// <summary>Tutorial layouts (top row first). Ids follow reading order.</summary>
@@ -34,25 +40,40 @@ namespace ArrowQuest.Progression
         public static DifficultyTier TierFor(int level)
         {
             if (level <= 10) return DifficultyTier.Tutorial;
-            if (level <= 25) return DifficultyTier.Easy;
-            if (level <= 50) return DifficultyTier.Medium;
-            if (level <= 75) return DifficultyTier.Advanced;
+            if (level <= 60) return DifficultyTier.Easy;
+            if (level <= 200) return DifficultyTier.Medium;
+            if (level <= 500) return DifficultyTier.Advanced;
             return DifficultyTier.Expert;
         }
 
-        public static int WorldOf(int level) => (Math.Max(1, level) - 1) / LevelsPerWorld;
+        public static int WorldOf(int level) => Math.Min(WorldCount - 1, (Math.Max(1, level) - 1) / LevelsPerWorld);
         public static int FirstLevelOfWorld(int world) => world * LevelsPerWorld + 1;
-        public static int LastLevelOfWorld(int world) => (world + 1) * LevelsPerWorld;
+        public static int LastLevelOfWorld(int world) => Math.Min(TotalLevels, (world + 1) * LevelsPerWorld);
+        public static int LevelsInWorld(int world) => LastLevelOfWorld(world) - FirstLevelOfWorld(world) + 1;
+
+        /// <summary>Number of map stages in a world (10 for a 200-level world).</summary>
+        public static int StagesInWorld(int world) => (LevelsInWorld(world) + LevelsPerStage - 1) / LevelsPerStage;
+        /// <summary>0-based stage of a level inside its world.</summary>
+        public static int StageOf(int level) => (level - FirstLevelOfWorld(WorldOf(level))) / LevelsPerStage;
+        public static int FirstLevelOfStage(int world, int stage) => FirstLevelOfWorld(world) + stage * LevelsPerStage;
+        public static int LastLevelOfStage(int world, int stage) => Math.Min(LastLevelOfWorld(world), FirstLevelOfStage(world, stage) + LevelsPerStage - 1);
+
+        /// <summary>Global 0-based area (environment) index of a level: a new one every 10 levels.</summary>
+        public static int AreaOf(int level) => (Math.Max(1, level) - 1) / LevelsPerStage;
+        public static int AreaIndex(int world, int stage) => (FirstLevelOfStage(world, stage) - 1) / LevelsPerStage;
+        public static int FirstLevelOfArea(int area) => area * LevelsPerStage + 1;
+        /// <summary>True when this level is the first of a new area (levels 11, 21, 31...).</summary>
+        public static bool StartsArea(int level) => level > 1 && (level - 1) % LevelsPerStage == 0;
 
         private static (int lo, int hi) TierRange(DifficultyTier t)
         {
             switch (t)
             {
                 case DifficultyTier.Tutorial: return (1, 10);
-                case DifficultyTier.Easy: return (11, 25);
-                case DifficultyTier.Medium: return (26, 50);
-                case DifficultyTier.Advanced: return (51, 75);
-                default: return (76, 100);
+                case DifficultyTier.Easy: return (11, 60);
+                case DifficultyTier.Medium: return (61, 200);
+                case DifficultyTier.Advanced: return (201, 500);
+                default: return (501, TotalLevels);
             }
         }
 
@@ -76,7 +97,7 @@ namespace ArrowQuest.Progression
             {
                 Number = n,
                 WorldIndex = WorldOf(n),
-                IndexInWorld = (n - 1) % LevelsPerWorld + 1,
+                IndexInWorld = n - FirstLevelOfWorld(WorldOf(n)) + 1,
                 Tier = tier,
                 IsTutorial = n <= 3
             };

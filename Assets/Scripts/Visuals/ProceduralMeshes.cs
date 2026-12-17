@@ -425,6 +425,39 @@ namespace ArrowQuest.Visuals
             return mb.Build("RoundTree");
         });
 
+        /// <summary>Giant mushroom (marsh world). Sub-meshes: 0 stem, 1 cap.</summary>
+        public static Mesh Mushroom(int variant) => Cached($"mushroom{variant}", () =>
+        {
+            var mb = new MeshBuilder();
+            float h = 0.32f + Hash(variant, 7) * 0.2f;
+            mb.SubMesh = 0;
+            AddCone(mb, 0.07f, 0.05f, 0f, h, 8, false);
+            mb.SubMesh = 1;
+            float r = 0.26f + Hash(variant, 9) * 0.12f;
+            AddCone(mb, r, r * 0.92f, h - 0.02f, h + 0.04f, 12, false);
+            AddCone(mb, r * 0.92f, 0.02f, h + 0.04f, h + 0.2f + r * 0.2f, 12, false);
+            return mb.Build("Mushroom");
+        });
+
+        /// <summary>Palm tree (tropical world). Sub-meshes: 0 trunk, 1 fronds.</summary>
+        public static Mesh Palm(int variant) => Cached($"palm{variant}", () =>
+        {
+            var mb = new MeshBuilder();
+            float lean = (Hash(variant, 3) - 0.5f) * 0.25f;
+            mb.SubMesh = 0;
+            for (int s = 0; s < 4; s++)
+                AddCone(mb, 0.07f - s * 0.008f, 0.062f - s * 0.008f, s * 0.26f, (s + 1) * 0.26f, 7, true, 0f, new Vector3(lean * s * s * 0.25f, 0f, 0f));
+            mb.SubMesh = 1;
+            var top = new Vector3(lean * 9f * 0.25f, 1.04f, 0f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i / 6f * Mathf.PI * 2f + variant;
+                AddIcosphere(mb, top + new Vector3(Mathf.Cos(a) * 0.24f, -0.06f, Mathf.Sin(a) * 0.24f), 0.15f, variant + i, 0.2f);
+            }
+            AddIcosphere(mb, top, 0.13f, variant, 0.1f);
+            return mb.Build("Palm");
+        });
+
         /// <summary>Cactus (desert world). Single sub-mesh.</summary>
         public static Mesh Cactus(int variant) => Cached($"cactus{variant}", () =>
         {

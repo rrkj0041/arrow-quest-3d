@@ -12,6 +12,8 @@ namespace ArrowQuest.Progression
         public bool NewBest;
         public bool UnlockedNextLevel;
         public bool UnlockedNextWorld;
+        /// <summary>The next level opens a new area (new environment every 10 levels).</summary>
+        public bool UnlockedNewArea;
         public bool CompletedWorld;
     }
 
@@ -52,6 +54,16 @@ namespace ArrowQuest.Progression
             }
         }
 
+        public int CompletedInStage(int world, int stage)
+        {
+            int c = 0;
+            for (int n = LevelCatalog.FirstLevelOfStage(world, stage); n <= LevelCatalog.LastLevelOfStage(world, stage); n++)
+                if (_data.IsCompleted(n)) c++;
+            return c;
+        }
+
+        public bool IsStageUnlocked(int world, int stage) => IsLevelUnlocked(LevelCatalog.FirstLevelOfStage(world, stage));
+
         public int CompletedInWorld(int world)
         {
             int c = 0;
@@ -68,8 +80,8 @@ namespace ArrowQuest.Progression
             return s;
         }
 
-        public float WorldCompletion(int world) => CompletedInWorld(world) / (float)LevelCatalog.LevelsPerWorld;
-        public bool IsWorldComplete(int world) => CompletedInWorld(world) == LevelCatalog.LevelsPerWorld;
+        public float WorldCompletion(int world) => CompletedInWorld(world) / (float)LevelCatalog.LevelsInWorld(world);
+        public bool IsWorldComplete(int world) => CompletedInWorld(world) == LevelCatalog.LevelsInWorld(world);
 
         public CompletionResult RecordCompletion(int level, int stars)
         {
@@ -97,6 +109,7 @@ namespace ArrowQuest.Progression
             {
                 _data.HighestUnlockedLevel = level + 1;
                 r.UnlockedNextLevel = true;
+                r.UnlockedNewArea = LevelCatalog.StartsArea(level + 1);
                 int nextWorld = LevelCatalog.WorldOf(level + 1);
                 if (nextWorld > _data.HighestUnlockedWorld)
                 {

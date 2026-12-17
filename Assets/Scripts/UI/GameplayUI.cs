@@ -1,4 +1,5 @@
 using ArrowQuest.Core;
+using ArrowQuest.Progression;
 using ArrowQuest.Puzzle;
 using ArrowQuest.Visuals;
 using TMPro;
@@ -44,6 +45,10 @@ namespace ArrowQuest.UI
             UIFactory.Place(_pause.Rect, new Vector2(0f, 1f), new Vector2(100f, -96f), new Vector2(120f, 120f));
             _coins = UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
 
+            // Dark plate so the title reads on every environment (bright sky islands, snow, sand).
+            Image titlePlate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(620f, 150f));
+            titlePlate.raycastTarget = false;
             _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, Color.white);
             UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(560f, 100f));
             _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.TextSoft);
@@ -109,8 +114,8 @@ namespace ArrowQuest.UI
             else
             {
                 _title.text = "LEVEL " + s.Level.Number;
-                string world = Game.Worlds[Mathf.Clamp(s.Level.WorldIndex, 0, Game.Worlds.Length - 1)].Title;
-                _subtitle.text = $"{world}  •  {s.Level.Tier}";
+                string area = Game.AreaTheme(LevelCatalog.AreaOf(s.Level.Number)).Title;
+                _subtitle.text = $"{area}  •  {s.Level.Tier}";
             }
             if (s.MoveLimit > 0)
             {

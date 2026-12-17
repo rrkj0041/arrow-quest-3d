@@ -52,8 +52,8 @@ namespace ArrowQuest.Progression
             new AchievementDefinition
             {
                 Id = "snow_valley", Title = "Snow Valley Hero", Description = "Complete every level in Snow Valley.", CoinReward = 100,
-                Condition = d => CountCompleted(d, 1, 20) >= 20,
-                Progress = d => (CountCompleted(d, 1, 20), 20)
+                Condition = d => CountCompleted(d, 1, LevelCatalog.LastLevelOfWorld(0)) >= LevelCatalog.LevelsInWorld(0),
+                Progress = d => (CountCompleted(d, 1, LevelCatalog.LastLevelOfWorld(0)), LevelCatalog.LevelsInWorld(0))
             },
             new AchievementDefinition
             {

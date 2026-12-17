@@ -166,12 +166,12 @@ namespace ArrowQuest.Tests
             PlayerData d = SaveSystem.CreateNew();
             var p = new ProgressManager(d);
             CompletionResult last = default;
-            for (int n = 1; n <= LevelCatalog.LevelsPerWorld; n++) last = p.RecordCompletion(n, 3);
+            for (int n = 1; n <= LevelCatalog.LevelsInWorld(0); n++) last = p.RecordCompletion(n, 3);
             Assert.IsTrue(last.CompletedWorld);
             Assert.IsTrue(last.UnlockedNextWorld);
             Assert.IsTrue(p.IsWorldUnlocked(1));
             Assert.AreEqual(1f, p.WorldCompletion(0), 1e-4);
-            Assert.AreEqual(LevelCatalog.LevelsPerWorld * 3, p.StarsInWorld(0));
+            Assert.AreEqual(LevelCatalog.LevelsInWorld(0) * 3, p.StarsInWorld(0));
         }
 
         [Test]
