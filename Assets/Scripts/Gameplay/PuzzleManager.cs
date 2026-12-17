@@ -170,12 +170,12 @@ namespace ArrowQuest.Gameplay
         /// <summary>Soft tinted cells and a peg dot per board dot; transparent outside the picture.</summary>
         private static Texture2D PegTexture(SnakeLevel lv, WorldData t)
         {
-            int n = lv.N, px = Mathf.Clamp(512 / n, 8, 32), size = n * px;
+            int n = lv.N, px = Mathf.Clamp(1024 / n, 20, 64), size = n * px;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
             var cols = new Color32[size * size];
             Color cell = Color.Lerp(t.CellDark, Color.white, 0.35f);
-            Color dot = Color.Lerp(t.BoardSide, Color.black, 0.15f);
-            float rDot = px * 0.13f;
+            Color dot = Color.Lerp(t.BoardSide, Color.black, 0.35f); dot.a = 0.55f;
+            float rDot = px * 0.065f;
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
                 {
@@ -187,7 +187,7 @@ namespace ArrowQuest.Gameplay
                         {
                             float dx = x + 0.5f - px * 0.5f, dy = y + 0.5f - px * 0.5f;
                             float d = Mathf.Sqrt(dx * dx + dy * dy);
-                            Color col = cell; col.a = 0.55f;
+                            Color col = cell; col.a = 0.32f;
                             if (d < rDot + 1f) col = Color.Lerp(dot, col, Mathf.Clamp01(d - rDot));
                             cols[(oy + y) * size + ox + x] = col;
                         }

@@ -13,10 +13,10 @@ namespace ArrowQuest.Gameplay
     /// </summary>
     public sealed class SnakeArrowView : MonoBehaviour
     {
-        public const float TubeRadius = 0.13f;
-        public const float Height = 0.22f;
-        private const int Sides = 8;
-        private const float CornerRadius = 0.32f;
+        public const float TubeRadius = 0.072f;
+        public const float Height = 0.12f;
+        private const int Sides = 12;
+        private const float CornerRadius = 0.38f;
 
         private readonly List<Vector3> _path = new List<Vector3>();
         private readonly List<float> _cum = new List<float>();
@@ -67,9 +67,9 @@ namespace ArrowQuest.Gameplay
                 Vector3 din = (b - a).normalized, dout = (c - b).normalized;
                 if (Vector3.Dot(din, dout) > 0.99f) { _path.Add(b); continue; }
                 Vector3 p0 = b - din * CornerRadius, p2 = b + dout * CornerRadius;
-                for (int s = 0; s <= 4; s++)
+                for (int s = 0; s <= 6; s++)
                 {
-                    float t = s / 4f;
+                    float t = s / 6f;
                     _path.Add((1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * b + t * t * p2);
                 }
             }
@@ -175,7 +175,7 @@ namespace ArrowQuest.Gameplay
                     float ang = s / (float)Sides * Mathf.PI * 2f;
                     Vector3 n = side * Mathf.Cos(ang) + up * Mathf.Sin(ang);
                     // Slightly flattened tube reads better from the top-down camera.
-                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * TubeRadius) + up * (Mathf.Sin(ang) * TubeRadius * 0.8f));
+                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * TubeRadius) + up * (Mathf.Sin(ang) * TubeRadius * 0.85f));
                     _nrm.Add(n);
                 }
             }
@@ -201,14 +201,14 @@ namespace ArrowQuest.Gameplay
 
         private static Mesh BuildCone()
         {
-            const int sides = 10;
-            const float r = 0.3f, back = 0.2f, tip = 0.26f;
+            const int sides = 14;
+            const float r = 0.19f, back = 0.12f, tip = 0.2f;
             var v = new List<Vector3>(); var t = new List<int>();
             v.Add(new Vector3(0, 0, tip));
             for (int i = 0; i < sides; i++)
             {
                 float a = i / (float)sides * Mathf.PI * 2f;
-                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.55f, -back));
+                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.5f, -back));
             }
             v.Add(new Vector3(0, 0, -back));
             int baseC = v.Count - 1;
