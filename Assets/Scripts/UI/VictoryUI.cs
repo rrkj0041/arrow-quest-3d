@@ -70,7 +70,7 @@ namespace ArrowQuest.UI
             long gained = _result.IsDaily ? _result.DailyCoins + _result.AchievementCoins : _result.Reward.Total + _result.AchievementCoins;
             _coins.SetImmediate(Game.Currency.Balance - gained);
             _heading.text = _result.IsDaily ? "DAILY CLEARED!" : "LEVEL CLEARED!";
-            _sub.text = _result.IsDaily ? "Daily Challenge complete" : $"Level {_result.Level}  •  {_result.Moves} moves (best {_result.MinMoves})";
+            _sub.text = _result.IsDaily ? $"You revealed: {_result.PictureName}" : $"Level {_result.Level}  •  You revealed: {_result.PictureName}";
             _rewardText.text = BuildRewardLines();
             _extra.text = "";
             if (_result.NewAchievements != null && _result.NewAchievements.Length > 0)
@@ -103,7 +103,8 @@ namespace ArrowQuest.UI
             if (r.ThreeStarCoins > 0) sb.Append($"3-star bonus  +{r.ThreeStarCoins}\n");
             if (r.WorldCoins > 0) sb.Append($"World complete  +{r.WorldCoins}\n");
             if (_result.AchievementCoins > 0) sb.Append($"Achievements  +{_result.AchievementCoins}\n");
-            if (sb.Length == 0) sb.Append(_result.Stars < 3 ? "Replay with fewer moves for more stars!" : "Rewards already collected");
+            if (_result.Gems > 0) sb.Append($"Gems  +{_result.Gems}\n");
+            if (sb.Length == 0) sb.Append(_result.Stars < 3 ? "Keep more hearts for more stars!" : "Rewards already collected");
             return sb.ToString().TrimEnd('\n');
         }
 

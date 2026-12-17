@@ -1,6 +1,6 @@
 using System.Collections;
 using ArrowQuest.Gameplay;
-using ArrowQuest.Puzzle;
+using ArrowQuest.Snake;
 using ArrowQuest.Visuals;
 using TMPro;
 using UnityEngine;
@@ -9,17 +9,14 @@ using UnityEngine.UI;
 namespace ArrowQuest.UI
 {
     /// <summary>
-    /// Interactive first-level tutorial with an animated hand pointer. Level 1 layout:
-    /// arrow 0 (pointing right) is blocked by arrow 1 (pointing up); arrow 2 is free.
-    /// Steps: tap a free arrow, see a blocked arrow bounce, clear the blocker, clear the rest,
-    /// then a short coins/stars explanation on the victory screen. Skippable at any time.
-    /// It has no full-screen raycast blocker so taps reach the 3D board.
+    /// Interactive first-level tutorial with an animated hand pointer on the level-1 heart board.
+    /// Steps: tap a free arrow, tap another free arrow, learn that wrong taps cost hearts, clear
+    /// the rest to reveal the picture, then a short coins/stars note on the victory screen.
+    /// Skippable at any time. It has no full-screen raycast blocker so taps reach the 3D board.
     /// </summary>
     public sealed class TutorialOverlay : UIScreen
     {
-        private enum Step { None, TapFree, TapBlocked, ClearBlocker, FreePlay, Rewards }
-
-        private const int FreeArrow = 2, BlockedArrow = 0, BlockerArrow = 1;
+        private enum Step { None, TapFree, TapFree2, FreePlay, Rewards }
 
         private Step _step;
         private int _target = -1;   // only this arrow accepts taps (-1 = any)
@@ -31,12 +28,12 @@ namespace ArrowQuest.UI
         private UIButton _gotIt;
         private Coroutine _delay;
 
-        public override bool IsPopup => true; // shown directly; never hidden by ShowScreen
+        public override bool IsPopup => true;
 
         protected override void Build()
         {
             _bubble = UIFactory.Rect("Bubble", Root);
-            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -360f), new Vector2(900f, 200f));
+            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -470f), new Vector2(900f, 200f));
             Image bg = UIFactory.Image(_bubble, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
@@ -46,9 +43,10 @@ namespace ArrowQuest.UI
             _hand = UIFactory.Image(Root, "Hand", TextureFactory.Icon("hand"), Color.white).rectTransform;
             _hand.sizeDelta = new Vector2(150f, 150f);
             _hand.pivot = new Vector2(0.35f, 0.95f);
+            _hand.GetComponent<Image>().raycastTarget = false;
 
             _skip = UIFactory.Button(Root, "SKIP", UITheme.Grey, new Vector2(220f, 96f), Skip, null, 40f);
-            UIFactory.Place(_skip.Rect, new Vector2(1f, 1f), new Vector2(-150f, -200f), new Vector2(220f, 96f));
+            UIFactory.Place(_skip.Rect, new Vector2(1f, 1f), new Vector2(-150f, -290f), new Vector2(220f, 96f));
 
             _gotIt = UIFactory.Button(_bubble, "GOT IT", UITheme.Green, new Vector2(300f, 110f), Finish, null, 44f);
             UIFactory.Place(_gotIt.Rect, new Vector2(0.5f, 0f), new Vector2(0f, -40f), new Vector2(300f, 110f));
@@ -58,9 +56,9 @@ namespace ArrowQuest.UI
         public void Begin()
         {
             Game.TutorialActive = true;
-            Game.Puzzle.MoveAnimated -= OnMove;
-            Game.Puzzle.MoveAnimated += OnMove;
-            Game.Selection.TapFilter = id => _target < 0 || id == _target;
+            Game.Puzzle.ArrowTapped -= OnTap;
+            Game.Puzzle.ArrowTapped += OnTap;
+            Game.Puzzle.TapFilter = id => _target < 0 || id == _target;
             Show();
             Go(Step.TapFree);
         }
@@ -77,61 +75,53 @@ namespace ArrowQuest.UI
             switch (step)
             {
                 case Step.TapFree:
-                    Say("Tap an arrow to slide it off the board!");
-                    Point(FreeArrow);
+                    Say("Tap an arrow with a clear path. It slides out along its own trail!");
+                    PointAtFree();
                     break;
-                case Step.TapBlocked:
-                    Say("This arrow's path is blocked. Tap it and see!");
-                    Point(BlockedArrow);
-                    break;
-                case Step.ClearBlocker:
-                    Say("Blocked arrows bounce back. Clear the way first!");
-                    Point(BlockerArrow);
+                case Step.TapFree2:
+                    Say("Great! Arrows can only leave if nothing is in front of their head.");
+                    PointAtFree();
                     break;
                 case Step.FreePlay:
-                    Say("Now clear the last arrow. Fewer moves = more stars!");
-                    Point(BlockedArrow);
-                    _target = -1; // any tap allowed from here
+                    Say("A blocked tap costs a heart. Clear every arrow to reveal the picture!");
+                    _hand.gameObject.SetActive(false);
+                    if (_delay != null) StopCoroutine(_delay);
+                    _delay = StartCoroutine(After(4f, () => { if (_step == Step.FreePlay) _bubble.gameObject.SetActive(false); }));
                     break;
                 case Step.Rewards:
+                    _bubble.gameObject.SetActive(true);
                     _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0f);
                     _bubble.anchoredPosition = new Vector2(0f, 200f);
-                    Say("Win levels to earn coins and up to 3 stars. Use coins for hints!");
+                    Say("Keep hearts for more stars. Coins buy Hints, Auto and Eraser in the shop!");
                     _hand.gameObject.SetActive(false);
                     _gotIt.gameObject.SetActive(true);
                     break;
             }
         }
 
-        private void Say(string text) => _text.text = text;
-
-        private void Point(int arrowId)
+        private void Say(string text)
         {
-            _target = arrowId;
-            _pointAt = arrowId;
-            Game.Puzzle.HighlightArrow(arrowId, true);
+            _bubble.gameObject.SetActive(true);
+            _text.text = text;
+        }
+
+        private void PointAtFree()
+        {
+            SnakeBoard b = Game.Puzzle.Board;
+            var free = b != null ? b.FreeIds() : null;
+            if (free == null || free.Count == 0) { Go(Step.FreePlay); return; }
+            int id = free[free.Count / 2];
+            _target = id;
+            _pointAt = id;
+            Game.Puzzle.HighlightArrow(id, true);
             _hand.gameObject.SetActive(true);
         }
 
-        private void OnMove(MoveResult move)
+        private void OnTap(int id, SnakeTapResult result)
         {
-            switch (_step)
-            {
-                case Step.TapFree when move.Outcome == MoveOutcome.Exited:
-                    Go(Step.TapBlocked);
-                    break;
-                case Step.TapBlocked when move.Outcome == MoveOutcome.Blocked:
-                    _target = int.MaxValue; // no taps during the short pause
-                    Game.Puzzle.HighlightArrow(BlockedArrow, false);
-                    _pointAt = -1;
-                    _hand.gameObject.SetActive(false);
-                    if (_delay != null) StopCoroutine(_delay);
-                    _delay = StartCoroutine(After(0.7f, () => Go(Step.ClearBlocker)));
-                    break;
-                case Step.ClearBlocker when move.Outcome == MoveOutcome.Exited:
-                    Go(Step.FreePlay);
-                    break;
-            }
+            if (result != SnakeTapResult.Removed) return;
+            if (_step == Step.TapFree) Go(Step.TapFree2);
+            else if (_step == Step.TapFree2) Go(Step.FreePlay);
         }
 
         private IEnumerator After(float seconds, System.Action action)
@@ -161,21 +151,25 @@ namespace ArrowQuest.UI
         private void End()
         {
             Unhook();
-            if (_pointAt >= 0) Game.Puzzle.HighlightArrow(_pointAt, false);
+            if (_pointAt >= 0 && Game.Puzzle != null) Game.Puzzle.HighlightArrow(_pointAt, false);
             _pointAt = -1;
             _target = -1;
             _step = Step.None;
             Game.TutorialActive = false;
             Game.UI.Gameplay.SetTutorialLock(false);
+            _bubble.gameObject.SetActive(true);
             _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 1f);
-            _bubble.anchoredPosition = new Vector2(0f, -360f);
+            _bubble.anchoredPosition = new Vector2(0f, -470f);
             Hide();
         }
 
         private void Unhook()
         {
-            if (Game.Puzzle != null) Game.Puzzle.MoveAnimated -= OnMove;
-            Game.Selection.TapFilter = null;
+            if (Game.Puzzle != null)
+            {
+                Game.Puzzle.ArrowTapped -= OnTap;
+                Game.Puzzle.TapFilter = null;
+            }
             if (_delay != null) { StopCoroutine(_delay); _delay = null; }
         }
 
@@ -183,7 +177,6 @@ namespace ArrowQuest.UI
         {
             if (_step != Step.None && _step != Step.Rewards)
             {
-                // Left the level mid-tutorial (e.g. went home): clean up without marking complete.
                 Unhook();
                 Game.TutorialActive = false;
                 _step = Step.None;
@@ -194,10 +187,10 @@ namespace ArrowQuest.UI
         {
             base.Update();
             if (!_hand.gameObject.activeSelf || _pointAt < 0) return;
-            ArrowController view = Game.Puzzle.ViewAt(_pointAt);
+            SnakeArrowView view = Game.Puzzle.ViewAt(_pointAt);
             Camera cam = Game.Rig != null ? Game.Rig.Camera : Camera.main;
             if (view == null || cam == null) { _hand.gameObject.SetActive(false); return; }
-            Vector3 screen = cam.WorldToScreenPoint(view.transform.position);
+            Vector3 screen = cam.WorldToScreenPoint(Game.Puzzle.ArrowWorldPosition(_pointAt));
             RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, screen, null, out Vector2 local);
             float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 30f;
             _hand.anchorMin = _hand.anchorMax = new Vector2(0.5f, 0.5f);

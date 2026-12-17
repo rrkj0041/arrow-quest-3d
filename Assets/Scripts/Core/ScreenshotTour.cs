@@ -1,7 +1,8 @@
 using System;
 using System.Collections;
 using System.IO;
-using ArrowQuest.Puzzle;
+using ArrowQuest.Economy;
+using ArrowQuest.Snake;
 using UnityEngine;
 
 namespace ArrowQuest.Core
@@ -51,6 +52,18 @@ namespace ArrowQuest.Core
             while (!cond() && t < timeout) { t += Time.unscaledDeltaTime; yield return null; }
         }
 
+        private static int FirstBlocked(SnakeBoard b)
+        {
+            if (b == null) return 0;
+            for (int r = 0; r < b.N; r++)
+                for (int c = 0; c < b.N; c++)
+                {
+                    int id = b.IdAt(r, c);
+                    if (id > 0 && !b.IsFree(id)) return id;
+                }
+            return 0;
+        }
+
         private IEnumerator Run(GameManager g)
         {
             yield return new WaitForSecondsRealtime(0.3f);
@@ -59,15 +72,26 @@ namespace ArrowQuest.Core
             yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
             yield return Shot("tutorial_level1");
 
-            SolveResult sol = PuzzleSolver.Solve(g.Puzzle.Session.Board, g.Puzzle.Session.Rules);
-            g.Puzzle.TapArrow(0); // blocked first, to capture the bounce
-            yield return new WaitForSecondsRealtime(0.15f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.Puzzle.TapFilter = null;
+            g.UI.Gameplay.SetTutorialLock(false);
+            int blocked = FirstBlocked(g.Puzzle.Board);
+            if (blocked > 0) g.Puzzle.TapArrow(blocked); // blocked first, to capture the bounce
+            yield return new WaitForSecondsRealtime(0.2f);
             yield return Shot("blocked_move");
-            foreach (int id in sol.Solution)
+            yield return new WaitForSecondsRealtime(0.5f);
+            int guard = 0;
+            while (g.Puzzle.Board != null && g.Puzzle.Board.Remaining > 0 && guard++ < 400)
             {
-                g.Puzzle.TapArrow(id);
-                yield return new WaitForSecondsRealtime(0.7f);
+                var free = g.Puzzle.Board.FreeIds();
+                if (free.Count == 0) break;
+                g.Puzzle.TapArrow(free[0]);
+                if (guard == 4) yield return Shot("slide_out");
+                yield return new WaitForSecondsRealtime(0.25f);
             }
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("picture_reveal");
             yield return WaitFor(() => g.State.Current == GameState.Victory, 8f);
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Shot("victory");
@@ -93,8 +117,23 @@ namespace ArrowQuest.Core
             g.StartLevel(2);
             yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
             yield return Shot("gameplay_level2");
-            g.UseHint();
+            g.UsePowerUp(PowerUp.Hint);
             yield return Shot("hint");
+            g.OpenShop();
+            yield return Shot("shop");
+            g.CloseShop();
+            // Spend every heart on blocked taps to show the out-of-hearts screen.
+            for (int i = 0; i < 6 && g.Puzzle.Board != null && !g.Puzzle.Board.Lost; i++)
+            {
+                int id = FirstBlocked(g.Puzzle.Board);
+                if (id <= 0) break;
+                g.Puzzle.TapArrow(id);
+                yield return new WaitForSecondsRealtime(0.6f);
+            }
+            yield return WaitFor(() => g.State.Current == GameState.Failed, 4f);
+            yield return Shot("out_of_hearts");
+            g.RetryLevel();
+            yield return new WaitForSecondsRealtime(0.3f);
             g.Pause();
             yield return Shot("pause");
             g.Resume();
@@ -116,6 +155,8 @@ namespace ArrowQuest.Core
                 yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 15f);
                 yield return Shot("env_level" + level);
             }
+            g.Rig.ZoomBoard(2.5f, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
+            yield return Shot("zoomed_level995");
             g.OpenWorldSelect();
             yield return Shot("world_select_all");
             g.OpenLevelSelect(5, 2);

@@ -39,6 +39,7 @@ namespace ArrowQuest.UI
         public PauseUI Pause { get; private set; }
         public VictoryUI Victory { get; private set; }
         public RetryUI Retry { get; private set; }
+        public ShopUI Shop { get; private set; }
         public SettingsUI Settings { get; private set; }
         public DailyRewardUI DailyReward { get; private set; }
         public AchievementsUI Achievements { get; private set; }
@@ -83,6 +84,7 @@ namespace ArrowQuest.UI
             Pause = AddScreen<PauseUI>("Pause");
             Victory = AddScreen<VictoryUI>("Victory");
             Retry = AddScreen<RetryUI>("Retry");
+            Shop = AddScreen<ShopUI>("Shop");
             Settings = AddScreen<SettingsUI>("Settings");
             DailyReward = AddScreen<DailyRewardUI>("DailyReward");
             Achievements = AddScreen<AchievementsUI>("Achievements");

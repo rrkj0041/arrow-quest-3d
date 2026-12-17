@@ -9,6 +9,7 @@ using ArrowQuest.Gameplay;
 using ArrowQuest.Monetization;
 using ArrowQuest.Progression;
 using ArrowQuest.Puzzle;
+using ArrowQuest.Snake;
 using ArrowQuest.UI;
 using ArrowQuest.Visuals;
 using UnityEngine;
@@ -32,7 +33,6 @@ namespace ArrowQuest.Core
             public AudioManager Audio;
             public AdsManager Ads;
             public PuzzleManager Puzzle;
-            public ArrowSelectionManager Selection;
             public InputManager Input;
             public CameraRig Rig;
             public EnvironmentBuilder Environment;
@@ -51,6 +51,7 @@ namespace ArrowQuest.Core
         public PlayerData Data => _s.Save.Data;
         public IClock Clock => _s.Clock;
         public CurrencyManager Currency { get; private set; }
+        public ShopManager Shop { get; private set; }
         public RewardManager Rewards { get; private set; }
         public ProgressManager Progress { get; private set; }
         public DailyRewardManager DailyReward { get; private set; }
@@ -65,7 +66,6 @@ namespace ArrowQuest.Core
         public ILeaderboardProvider Leaderboard => _s.Leaderboard;
         public WorldMapView Map => _s.Map;
         public InputManager Input => _s.Input;
-        public ArrowSelectionManager Selection => _s.Selection;
         public CameraRig Rig => _s.Rig;
 
         public LevelDefinition CurrentLevel { get; private set; }
@@ -87,6 +87,9 @@ namespace ArrowQuest.Core
             _s = services;
             EconomyConfig eco = services.Config.Economy;
             Currency = new CurrencyManager(Data, eco);
+            Shop = new ShopManager(Data, Currency);
+            Shop.Changed += services.Save.MarkDirty;
+            Shop.Changed += () => { if (State.Current == GameState.Playing) UI.Gameplay.Refresh(); };
             Rewards = new RewardManager(Currency, eco);
             Progress = new ProgressManager(Data, services.Levels.Count);
             DailyReward = new DailyRewardManager(Data, Currency, eco, services.Clock);
@@ -104,9 +107,8 @@ namespace ArrowQuest.Core
             services.Map.LevelTapped += level => StartLevel(level);
             services.Map.LockedTapped += level => UI.Toast($"Complete level {level - 1} to unlock level {level}");
             services.Input.Back += HandleBack;
-            services.Input.UndoKey += () => { if (State.Current == GameState.Playing && !TutorialActive) Undo(); };
             services.Input.RestartKey += () => { if (State.Current == GameState.Playing && !TutorialActive) Restart(); };
-            services.Input.HintKey += () => { if (State.Current == GameState.Playing && !TutorialActive) UseHint(); };
+            services.Input.HintKey += () => { if (State.Current == GameState.Playing && !TutorialActive) UsePowerUp(PowerUp.Hint); };
         }
 
         // ------------------------------------------------------------------ Boot
@@ -122,7 +124,7 @@ namespace ArrowQuest.Core
             yield return Audio.GenerateClips();
             UI.Splash.SetProgress(0.8f);
             // Warm the first levels so the first tap on Play is instant.
-            Levels.GetBoard(Progress.CurrentLevel);
+            SnakeLevelCache.Get(Progress.CurrentLevel);
             UI.Splash.SetProgress(1f);
             yield return new WaitForSecondsRealtime(0.6f);
 
@@ -206,17 +208,19 @@ namespace ArrowQuest.Core
                 return;
             }
             IsDailyChallenge = false;
-            LoadAndPlay(Levels.Get(level), () => Levels.GetBoard(level));
+            LoadAndPlay(Levels.Get(level), () => SnakeLevelCache.Get(level));
         }
 
         public void StartDailyChallenge()
         {
             IsDailyChallenge = true;
             LevelDefinition def = DailyChallenge.Today();
-            LoadAndPlay(def, () => def.CreateBoard(Config.Rules));
+            DateTime d = Clock.Now.Date;
+            int pseudo = 150 + (d.Year * 372 + d.Month * 31 + d.Day) % 700;
+            LoadAndPlay(def, () => SnakeLevelCache.Get(pseudo));
         }
 
-        private void LoadAndPlay(LevelDefinition def, Func<BoardState> board)
+        private void LoadAndPlay(LevelDefinition def, Func<SnakeLevel> board)
         {
             ResumeTime();
             State.Set(GameState.Loading);
@@ -228,9 +232,7 @@ namespace ArrowQuest.Core
                 Map.Hide();
                 ApplyWorldScenery(area);
                 _s.Rig.SnapNext();
-                Puzzle.Load(def, board(), AreaTheme(area), Config.Rules);
-                _s.Selection.ResetCursor();
-                _s.Selection.Enabled = true;
+                Puzzle.Load(def, board(), AreaTheme(area), Shop.CurrentTheme);
                 State.Set(GameState.Playing);
                 Ads.SetContext(AdPlacementContext.ActiveGameplay); // no ads during play
                 UI.ShowScreen(UI.Gameplay);
@@ -264,8 +266,6 @@ namespace ArrowQuest.Core
             ResumeTime();
             State.Set(GameState.Playing);
             Puzzle.Restart();
-            Puzzle.InputEnabled = true;
-            _s.Selection.Enabled = true;
             Ads.SetContext(AdPlacementContext.ActiveGameplay);
             UI.ShowScreen(UI.Gameplay);
         }
@@ -279,31 +279,59 @@ namespace ArrowQuest.Core
         }
 
         // ------------------------------------------------------------------ In-level actions
-        public void Undo()
-        {
-            if (!Puzzle.Undo()) UI.Toast("Nothing to undo");
-        }
 
         public void Restart()
         {
             Puzzle.Restart();
         }
 
-        public int HintCost => CurrentLevel != null && CurrentLevel.IsTutorial ? 0 : Config.Economy.HintCost;
-
-        public void UseHint()
+        /// <summary>Hint / Auto / Eraser: the level's free allowance first, then the bag; empty → shop.</summary>
+        public void UsePowerUp(PowerUp p)
         {
-            if (Puzzle.Session == null || Puzzle.Session.Status != SessionStatus.Playing) return;
-            int cost = HintCost;
-            if (cost > 0 && !Currency.CanAfford(cost))
+            if (State.Current != GameState.Playing || Puzzle.Board == null) return;
+            if (p == PowerUp.Eraser && Puzzle.Board.EraserArmed) { Puzzle.CancelEraser(); return; }
+            if (!Puzzle.CanUsePowerUp(p)) { UI.Toast("Not now"); return; }
+            if (!Puzzle.ConsumeFree(p) && !Shop.ConsumeOwned(p))
             {
-                UI.Toast($"A hint costs {cost} coins");
-                Audio.Play(Sfx.Blocked);
+                UI.Toast($"No {p} left. Get more in the shop!");
+                OpenShop();
                 return;
             }
-            if (!Puzzle.ShowHint()) return;
-            if (cost > 0) Currency.Spend(cost, SpendReason.Hint);
             Audio.Play(Sfx.Select);
+            Puzzle.ApplyPowerUp(p);
+            if (p == PowerUp.Eraser) UI.Toast("Tap any arrow to erase it");
+        }
+
+        public void OpenShop()
+        {
+            if (State.Current == GameState.Playing) Puzzle.InputEnabled = false;
+            UI.OpenPopup(UI.Shop);
+        }
+
+        public void CloseShop()
+        {
+            UI.ClosePopup(UI.Shop);
+            if (State.Current == GameState.Playing && Puzzle.Board != null && !Puzzle.Board.Won && !Puzzle.Board.Lost) Puzzle.InputEnabled = true;
+            if (State.Current == GameState.Playing) UI.Gameplay.Refresh();
+        }
+
+        /// <summary>Out of hearts: buy one more heart and keep going.</summary>
+        public bool Revive(bool withGems)
+        {
+            TransactionResult r = withGems ? Shop.BuyHeartWithGems() : Shop.BuyHeartWithCoins();
+            if (r != TransactionResult.Ok)
+            {
+                UI.Toast(withGems ? $"You need {ShopManager.HeartGemPrice} gems" : $"You need {ShopManager.HeartCoinPrice} coins");
+                Audio.Play(Sfx.Blocked);
+                return false;
+            }
+            _s.Save.SaveNow();
+            State.Set(GameState.Playing);
+            Ads.SetContext(AdPlacementContext.ActiveGameplay);
+            UI.ShowScreen(UI.Gameplay);
+            Puzzle.Revive();
+            Audio.Play(Sfx.Unlock);
+            return true;
         }
 
         public void Pause()
@@ -321,7 +349,7 @@ namespace ArrowQuest.Core
             UI.ClosePopup(UI.Pause);
             ResumeTime();
             State.Set(GameState.Playing);
-            Puzzle.InputEnabled = Puzzle.Session != null && Puzzle.Session.Status == SessionStatus.Playing;
+            Puzzle.InputEnabled = Puzzle.Board != null && !Puzzle.Board.Won && !Puzzle.Board.Lost;
         }
 
         private static void ResumeTime() => Time.timeScale = 1f;
@@ -338,27 +366,30 @@ namespace ArrowQuest.Core
         }
 
         // ------------------------------------------------------------------ Finish
-        private void OnSessionFinished(SessionStatus status)
+        private void OnSessionFinished(bool won)
         {
-            _s.Selection.Enabled = false;
-            PuzzleSession session = Puzzle.Session;
-            Data.TotalMoves += session.Moves;
-            Data.TotalArrowsCleared += session.ArrowsCleared;
-            if (status == SessionStatus.Won) StartCoroutine(WinRoutine(session));
+            SnakeBoard board = Puzzle.Board;
+            Data.TotalMoves += board.Taps;
+            if (won)
+            {
+                Data.TotalArrowsCleared += board.Total;
+                StartCoroutine(WinRoutine(board));
+            }
             else StartCoroutine(FailRoutine());
         }
 
-        private IEnumerator WinRoutine(PuzzleSession session)
+        private IEnumerator WinRoutine(SnakeBoard board)
         {
-            int stars = session.Stars;
+            int stars = board.Stars;
             var result = new LevelResult
             {
                 Level = IsDailyChallenge ? 0 : CurrentLevel.Number,
                 IsDaily = IsDailyChallenge,
                 Stars = stars,
-                Moves = session.Moves,
-                MinMoves = session.MinMoves,
-                Efficiency = StarRatingManager.Efficiency(session.MinMoves, session.Moves)
+                Moves = board.Taps,
+                Mistakes = board.Mistakes,
+                PictureName = board.Level.PictureName,
+                Efficiency = board.Hearts / (float)Mathf.Max(1, board.MaxHearts)
             };
 
             if (IsDailyChallenge)
@@ -370,6 +401,7 @@ namespace ArrowQuest.Core
                 result.Completion = Progress.RecordCompletion(CurrentLevel.Number, stars);
                 result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld);
                 result.HasNextLevel = Levels.Exists(CurrentLevel.Number + 1);
+                result.Gems = Shop.GrantLevelGems(CurrentLevel.Number, stars);
                 if (CurrentLevel.Number == 1) Data.TutorialCompleted = true;
             }
             long before = Currency.Balance;
@@ -388,7 +420,7 @@ namespace ArrowQuest.Core
             Haptics.Success();
             _s.Effects.Confetti(Puzzle.BoardCenter + new Vector3(-2f, 0.5f, -1f));
             _s.Effects.Confetti(Puzzle.BoardCenter + new Vector3(2f, 0.5f, -1f));
-            yield return new WaitForSecondsRealtime(0.9f);
+            yield return new WaitForSecondsRealtime(1.1f);
             UI.Victory.Present(result);
             UI.ShowScreen(UI.Victory);
             if (TutorialActive) UI.Tutorial.OnVictory();

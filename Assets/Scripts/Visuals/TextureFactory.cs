@@ -525,6 +525,26 @@ namespace ArrowQuest.Visuals
                     c.Draw((x, y) => SdfCanvas.Segment(x, y, 46, 30, 46, 108, 5), w, erase: true);
                     c.Draw((x, y) => SdfCanvas.Segment(x, y, 82, 20, 82, 98, 5), w, erase: true);
                     break;
+                case "heart":
+                    c.Draw((x, y) => SdfCanvas.Circle(x, y, 44, 80, 28), w);
+                    c.Draw((x, y) => SdfCanvas.Circle(x, y, 84, 80, 28), w);
+                    c.Draw((x, y) => SdfCanvas.Polygon(x, y, new[] { new Vector2(18, 72), new Vector2(64, 14), new Vector2(110, 72), new Vector2(64, 90) }), w);
+                    break;
+                case "gem":
+                    c.Draw((x, y) => SdfCanvas.Polygon(x, y, new[] { new Vector2(14, 82), new Vector2(38, 108), new Vector2(90, 108), new Vector2(114, 82), new Vector2(64, 16) }), w);
+                    c.Draw((x, y) => SdfCanvas.Segment(x, y, 22, 82, 106, 82, 3), w, erase: true);
+                    break;
+                case "bolt":
+                    c.Draw((x, y) => SdfCanvas.Polygon(x, y, new[] { new Vector2(74, 120), new Vector2(30, 60), new Vector2(60, 60), new Vector2(50, 8), new Vector2(98, 72), new Vector2(68, 72) }), w);
+                    break;
+                case "eraser":
+                    c.Draw((x, y) => SdfCanvas.Polygon(x, y, new[] { new Vector2(14, 56), new Vector2(66, 108), new Vector2(114, 60), new Vector2(62, 8) }), w);
+                    c.Draw((x, y) => SdfCanvas.Segment(x, y, 38, 80, 86, 32, 4), w, erase: true);
+                    break;
+                case "shop":
+                    c.Draw((x, y) => SdfCanvas.RoundedBox(x, y, 64, 50, 44, 36, 10), w);
+                    c.Draw((x, y) => SdfCanvas.Arc(x, y, 64, 86, 22, 9, 0f, 180f), w);
+                    break;
                 case "star":
                     c.Draw((x, y) => SdfCanvas.Polygon(x, y, SdfCanvas.StarPoints(64, 60, 56, 24)), w);
                     break;

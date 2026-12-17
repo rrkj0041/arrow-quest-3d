@@ -10,7 +10,9 @@ namespace ArrowQuest.Core
         public bool IsDaily;
         public int Stars;
         public int Moves;
-        public int MinMoves;
+        public int Mistakes;
+        public int Gems;
+        public string PictureName;
         public float Efficiency;
         public RewardBreakdown Reward;
         public int DailyCoins;

@@ -104,6 +104,12 @@ namespace ArrowQuest.Gameplay
             SetOffset(0f);
         }
 
+        public void SetMaterial(Material m)
+        {
+            _normal = m;
+            SetHighlight(false);
+        }
+
         public void SetHighlight(bool on)
         {
             Material m = on ? _highlight : _normal;

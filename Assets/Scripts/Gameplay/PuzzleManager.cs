@@ -84,14 +84,27 @@ namespace ArrowQuest.Gameplay
             FreeAutos = snake.Config.Pulls;
             FreeErasers = snake.Config.Erasers;
 
-            _arrowMats = new Material[palette.Colors.Length];
-            for (int i = 0; i < _arrowMats.Length; i++) _arrowMats[i] = _materials.Lit(Hex(palette.Colors[i]), 0.05f, 0.65f, "snake");
+            MakePalette(palette);
 
             BuildBoard(theme);
             SpawnArrows();
             _rig.FrameBoard(_boardRoot.position, Board.N, Board.N);
             InputEnabled = true;
             StateChanged?.Invoke();
+        }
+
+        private void MakePalette(ArrowThemeDef palette)
+        {
+            _arrowMats = new Material[palette.Colors.Length];
+            for (int i = 0; i < _arrowMats.Length; i++) _arrowMats[i] = _materials.Lit(Hex(palette.Colors[i]), 0.05f, 0.65f, "snake");
+        }
+
+        /// <summary>Recolours the arrows on the board (theme picked in the shop).</summary>
+        public void ApplyPalette(ArrowThemeDef palette)
+        {
+            if (Board == null) return;
+            MakePalette(palette);
+            foreach (KeyValuePair<int, SnakeArrowView> kv in _views) kv.Value.SetMaterial(_arrowMats[kv.Key % _arrowMats.Length]);
         }
 
         public static Color Hex(uint rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);

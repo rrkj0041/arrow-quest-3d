@@ -1,7 +1,7 @@
 using System.Collections;
 using ArrowQuest.Core;
 using ArrowQuest.Data;
-using ArrowQuest.Puzzle;
+using ArrowQuest.Snake;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -55,18 +55,20 @@ namespace ArrowQuest.Tests
             yield return WaitFor(() => game.State.Current == GameState.Playing, 20f);
             Assert.AreEqual(GameState.Playing, game.State.Current, "Level did not start");
             yield return WaitFor(() => !game.UI.IsTransitioning, 3f);
-            Assert.IsNotNull(game.Puzzle.Session);
+            Assert.IsNotNull(game.Puzzle.Board);
             Assert.AreEqual(1, game.CurrentLevel.Number);
 
-            SolveResult solution = PuzzleSolver.Solve(game.Puzzle.Session.Board, game.Puzzle.Session.Rules);
-            Assert.IsTrue(solution.Solved);
-            foreach (int id in solution.Solution)
+            game.Puzzle.TapFilter = null; // tap freely past the tutorial pointer
+            int guard = 0;
+            while (game.Puzzle.Board != null && game.Puzzle.Board.Remaining > 0 && guard++ < 100)
             {
-                game.Puzzle.TapArrow(id);
-                yield return new WaitForSecondsRealtime(0.6f);
+                var free = game.Puzzle.Board.FreeIds();
+                Assert.Greater(free.Count, 0, "Board got stuck");
+                game.Puzzle.TapArrow(free[0]);
+                yield return new WaitForSecondsRealtime(0.15f);
             }
 
-            yield return WaitFor(() => game.State.Current == GameState.Victory, 5f);
+            yield return WaitFor(() => game.State.Current == GameState.Victory, 8f);
             Assert.AreEqual(GameState.Victory, game.State.Current);
             Assert.AreEqual(3, game.Data.GetStars(1));
             Assert.IsTrue(game.Progress.IsLevelUnlocked(2));
