@@ -91,9 +91,12 @@ namespace ArrowQuest.UI
             _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} cleared";
             _stars.text = Game.Data.TotalStars.ToString();
             _daily.SetText(Game.DailyChallenge.CompletedToday ? "DAILY DONE!" : "DAILY CHALLENGE");
-            _reward.SetBadge(Game.DailyReward.CanClaim ? "!" : null);
+            RefreshBadges();
             RefreshSound();
         }
+
+        /// <summary>The reward popup opens over the menu, so the badge must update when a claim pays out.</summary>
+        private void RefreshBadges() => _reward.SetBadge(Game.DailyReward.CanClaim ? "!" : null);
 
         protected override void OnHide() => Game.CoinsChanged -= OnCoins;
 
@@ -101,6 +104,7 @@ namespace ArrowQuest.UI
         {
             _coins.SetTarget(v);
             _coins.Pulse();
+            RefreshBadges();
         }
 
         private void ToggleSound()
