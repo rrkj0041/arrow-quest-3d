@@ -10,7 +10,7 @@ namespace ArrowQuest.Core
             Application.targetFrameRate = targetFrameRate;
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
-            Input.multiTouchEnabled = false;
+            Input.multiTouchEnabled = true; // two-finger pinch zooms big boards
 
             if (Application.isMobilePlatform)
             {

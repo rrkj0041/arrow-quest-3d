@@ -1,4 +1,4 @@
-﻿using ArrowQuest.Audio;
+using ArrowQuest.Audio;
 using ArrowQuest.Controls;
 using ArrowQuest.Data;
 using ArrowQuest.Gameplay;
@@ -43,6 +43,7 @@ namespace ArrowQuest.Core
         {
             GameConfig config = GameConfig.LoadOrDefault();
             MobileOptimizer.Apply(config.TargetFrameRate, config.EnableShadows);
+            DisplayQuality.Install(gameObject);
 
             // Data
             string tourFolder = ScreenshotTour.RequestedFolder();

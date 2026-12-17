@@ -171,7 +171,7 @@ namespace ArrowQuest.Gameplay
         private static Texture2D PegTexture(SnakeLevel lv, WorldData t)
         {
             int n = lv.N, px = Mathf.Clamp(1024 / n, 20, 64), size = n * px;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var cols = new Color32[size * size];
             Color cell = Color.Lerp(t.CellDark, Color.white, 0.35f);
             Color dot = Color.Lerp(t.BoardSide, Color.black, 0.35f); dot.a = 0.55f;
@@ -200,7 +200,7 @@ namespace ArrowQuest.Gameplay
         /// <summary>The level's picture drawn smooth at high resolution, shaded with a dark outline (Slinqo reveal).</summary>
         private static Texture2D PictureTexture(SnakeLevel lv)
         {
-            const int S = 320;
+            const int S = 768;
             var inside = new bool[S * S];
             for (int j = 0; j < S; j++)
                 for (int i = 0; i < S; i++)
@@ -210,20 +210,31 @@ namespace ArrowQuest.Gameplay
             Color ink = baseCol * 0.45f; ink.a = 1f;
             int y0 = S, y1 = 0;
             for (int j = 0; j < S; j++) for (int i = 0; i < S; i++) if (inside[j * S + i]) { y0 = Mathf.Min(y0, j); y1 = Mathf.Max(y1, j); }
-            int T = Mathf.Max(2, S / 110);
-            var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            int T = Mathf.Max(3, S / 110);
+            // Erode the picture by T pixels (separable box test) to find the outline band.
+            var rowOk = new bool[S * S];
+            for (int j = 0; j < S; j++)
+            {
+                int run = 0;
+                var runs = new int[S];
+                for (int i = 0; i < S; i++) { run = inside[j * S + i] ? run + 1 : 0; runs[i] = run; }
+                for (int i = 0; i < S; i++) { int r = i + T; rowOk[j * S + i] = r < S && i - T >= 0 && runs[r] >= 2 * T + 1; }
+            }
+            var core = new bool[S * S];
+            for (int i = 0; i < S; i++)
+            {
+                int run = 0;
+                var runs = new int[S];
+                for (int j = 0; j < S; j++) { run = rowOk[j * S + i] ? run + 1 : 0; runs[j] = run; }
+                for (int j = 0; j < S; j++) { int r = j + T; core[j * S + i] = r < S && j - T >= 0 && runs[r] >= 2 * T + 1; }
+            }
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var cols = new Color32[S * S];
             for (int j = 0; j < S; j++)
                 for (int i = 0; i < S; i++)
                 {
                     if (!inside[j * S + i]) continue;
-                    bool edge = false;
-                    for (int dj = -T; dj <= T && !edge; dj++)
-                        for (int di = -T; di <= T; di++)
-                        {
-                            int a = i + di, b = j + dj;
-                            if (a < 0 || b < 0 || a >= S || b >= S || !inside[b * S + a]) { edge = true; break; }
-                        }
+                    bool edge = !core[j * S + i];
                     float tt = (j - y0) / (float)Mathf.Max(1, y1 - y0);
                     float lift = .35f * (1 - tt) - .12f * tt;
                     Color c = edge ? ink : (lift > 0 ? Color.Lerp(baseCol, Color.white, lift) : Color.Lerp(baseCol, Color.black, -lift));

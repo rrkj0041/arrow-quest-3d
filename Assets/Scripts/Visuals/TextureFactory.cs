@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,8 +12,14 @@ namespace ArrowQuest.Visuals
     /// </summary>
     public sealed class SdfCanvas
     {
-        public readonly int Width;
+        /// <summary>Pixels per logical unit. Art is authored on a small logical grid and rendered
+        /// this many times larger, so UI and effects stay crisp on big / high-DPI screens.</summary>
+        public static int Scale = 2;
+
+        public readonly int Width;   // logical size (drawing coordinates)
         public readonly int Height;
+        private readonly int _pw, _ph; // real pixel size
+        private readonly int _s;
         private readonly Color[] _pixels;
 
         /// <summary>Raw pixels (row-major from the bottom), e.g. for tooling and tests.</summary>
@@ -23,21 +29,27 @@ namespace ArrowQuest.Visuals
         {
             Width = width;
             Height = height;
-            _pixels = new Color[width * height];
+            _s = Mathf.Max(1, Scale);
+            _pw = width * _s;
+            _ph = height * _s;
+            _pixels = new Color[_pw * _ph];
             for (int i = 0; i < _pixels.Length; i++) _pixels[i] = new Color(1f, 1f, 1f, 0f);
         }
 
         /// <summary>Composites a shape given its signed distance function (negative inside).</summary>
         public void Draw(Func<float, float, float> sdf, Color color, bool erase = false, float softness = 1f)
         {
-            for (int y = 0; y < Height; y++)
+            float inv = 1f / _s;
+            // Softness is in logical pixels; the anti-aliasing edge stays one real pixel wide.
+            float soft = softness <= 1f ? inv : softness;
+            for (int y = 0; y < _ph; y++)
             {
-                for (int x = 0; x < Width; x++)
+                for (int x = 0; x < _pw; x++)
                 {
-                    float d = sdf(x + 0.5f, y + 0.5f);
-                    float cover = Mathf.Clamp01(0.5f - d / softness);
+                    float d = sdf((x + 0.5f) * inv, (y + 0.5f) * inv);
+                    float cover = Mathf.Clamp01(0.5f - d / soft);
                     if (cover <= 0f) continue;
-                    int i = y * Width + x;
+                    int i = y * _pw + x;
                     Color dst = _pixels[i];
                     if (erase)
                     {
@@ -59,25 +71,26 @@ namespace ArrowQuest.Visuals
         /// <summary>Applies a vertical gradient tint to everything drawn so far (keeps alpha).</summary>
         public void TintVertical(Color bottom, Color top)
         {
-            for (int y = 0; y < Height; y++)
+            for (int y = 0; y < _ph; y++)
             {
-                Color t = Color.Lerp(bottom, top, y / (float)(Height - 1));
-                for (int x = 0; x < Width; x++)
+                Color t = Color.Lerp(bottom, top, y / (float)(_ph - 1));
+                for (int x = 0; x < _pw; x++)
                 {
-                    int i = y * Width + x;
+                    int i = y * _pw + x;
                     Color c = _pixels[i];
                     _pixels[i] = new Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a);
                 }
             }
         }
 
-        public Texture2D ToTexture(string name, bool mipmaps = false)
+        public Texture2D ToTexture(string name, bool mipmaps = true)
         {
-            var tex = new Texture2D(Width, Height, TextureFormat.RGBA32, mipmaps)
+            var tex = new Texture2D(_pw, _ph, TextureFormat.RGBA32, mipmaps)
             {
                 name = name,
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
+                filterMode = mipmaps ? FilterMode.Trilinear : FilterMode.Bilinear,
+                anisoLevel = 2
             };
             tex.SetPixels(_pixels);
             tex.Apply(mipmaps, true);
@@ -182,7 +195,10 @@ namespace ArrowQuest.Visuals
         {
             string key = tex.name + border;
             if (Sprites.TryGetValue(key, out Sprite s) && s != null) return s;
-            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+            // Textures are rendered SdfCanvas.Scale times larger: keep borders and the
+            // reference pixel density in logical units so layouts look the same, only sharper.
+            float k = SdfCanvas.Scale;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), pixelsPerUnit * k, 0, SpriteMeshType.FullRect, border * k);
             s.name = tex.name;
             Sprites[key] = s;
             return s;
@@ -267,7 +283,7 @@ namespace ArrowQuest.Visuals
         /// <summary>Sunburst rays for the victory screen.</summary>
         public static Sprite Rays => ToSprite(Get("rays", () =>
         {
-            const int size = 256;
+            int size = 256 * SdfCanvas.Scale;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Rays", wrapMode = TextureWrapMode.Clamp };
             var px = new Color[size * size];
             for (int y = 0; y < size; y++)

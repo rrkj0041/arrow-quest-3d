@@ -108,6 +108,7 @@ namespace ArrowQuest.EditorTools
 
             // WebGL: small download, works on simple static hosts (gzip with decompression fallback).
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.resizableWindow = true;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;

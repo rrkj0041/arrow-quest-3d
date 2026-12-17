@@ -15,7 +15,7 @@ namespace ArrowQuest.Gameplay
     {
         public const float TubeRadius = 0.072f;
         public const float Height = 0.12f;
-        private const int Sides = 12;
+        private const int Sides = 18;
         private const float CornerRadius = 0.38f;
 
         private readonly List<Vector3> _path = new List<Vector3>();
@@ -201,7 +201,7 @@ namespace ArrowQuest.Gameplay
 
         private static Mesh BuildCone()
         {
-            const int sides = 14;
+            const int sides = 24;
             const float r = 0.19f, back = 0.12f, tip = 0.2f;
             var v = new List<Vector3>(); var t = new List<int>();
             v.Add(new Vector3(0, 0, tip));
