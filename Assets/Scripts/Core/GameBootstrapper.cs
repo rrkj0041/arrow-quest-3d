@@ -1,4 +1,4 @@
-using ArrowQuest.Audio;
+﻿using ArrowQuest.Audio;
 using ArrowQuest.Controls;
 using ArrowQuest.Data;
 using ArrowQuest.Gameplay;
@@ -74,16 +74,11 @@ namespace ArrowQuest.Core
             var input = gameObject.AddComponent<InputManager>();
 
             // Gameplay
-            var pool = new GameObject("ArrowPool").AddComponent<ArrowPool>();
-            pool.transform.SetParent(transform, false);
-            pool.Initialize(materials, 40);
 
             var puzzle = new GameObject("Puzzle").AddComponent<PuzzleManager>();
             puzzle.transform.SetParent(transform, false);
-            puzzle.Initialize(materials, fx, audio, pool, rig, config);
+            puzzle.Initialize(materials, fx, audio, rig, input);
 
-            var selection = puzzle.gameObject.AddComponent<ArrowSelectionManager>();
-            selection.Initialize(puzzle, input, cam);
 
             var map = new GameObject("WorldMap").AddComponent<WorldMapView>();
             map.transform.SetParent(transform, false);
@@ -110,7 +105,6 @@ namespace ArrowQuest.Core
                 Audio = audio,
                 Ads = ads,
                 Puzzle = puzzle,
-                Selection = selection,
                 Input = input,
                 Rig = rig,
                 Environment = env,

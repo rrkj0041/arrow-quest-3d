@@ -15,6 +15,12 @@ namespace ArrowQuest.Data
 
         public int Version = CurrentVersion;
         public long Coins = StartingCoins;
+        /// <summary>Premium currency (earned in play, never bought): hearts and arrow colour themes.</summary>
+        public int Gems;
+        /// <summary>Power-ups bought in the shop; they carry over between levels.</summary>
+        public int InvHint, InvAuto, InvEraser;
+        /// <summary>Arrow colour theme in use (owned themes are claim keys "theme:&lt;id&gt;").</summary>
+        public string ArrowTheme = "classic";
 
         // Progress
         /// <summary>Highest level the player may start (1-based, global numbering).</summary>

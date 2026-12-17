@@ -232,7 +232,7 @@ namespace ArrowQuest.Gameplay
                 _marker = new GameObject("Marker").transform;
                 _marker.SetParent(_dynamicRoot, false);
                 _marker.position = NodePosition(markerIndex) + Vector3.up * 1.9f;
-                Child(_marker, "Tile", ProceduralMeshes.RoundedBox(new Vector3(0.7f, 0.28f, 0.7f), 0.1f, 3), _materials.Lit(ArrowController.DirectionColors[0], 0f, 0.75f, "tile"), Vector3.zero, true);
+                Child(_marker, "Tile", ProceduralMeshes.RoundedBox(new Vector3(0.7f, 0.28f, 0.7f), 0.1f, 3), _materials.Lit(new Color(0.94f, 0.24f, 0.24f), 0f, 0.75f, "tile"), Vector3.zero, true);
                 Transform sym = Child(_marker, "Arrow", ProceduralMeshes.ArrowSymbol(0.5f, 0.4f, 0.04f), _materials.Lit(Color.white, 0f, 0.6f, "arrowsym"), new Vector3(0f, 0.14f, 0f), false);
                 sym.localRotation = Quaternion.identity;
                 _marker.rotation = Quaternion.Euler(-35f, 0f, 0f);

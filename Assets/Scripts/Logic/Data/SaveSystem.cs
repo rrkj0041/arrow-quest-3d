@@ -213,6 +213,11 @@ namespace ArrowQuest.Data
             return new Dictionary<string, object>
             {
                 { "coins", d.Coins },
+                { "gems", d.Gems },
+                { "invHint", d.InvHint },
+                { "invAuto", d.InvAuto },
+                { "invEraser", d.InvEraser },
+                { "arrowTheme", d.ArrowTheme ?? "classic" },
                 { "highestUnlocked", d.HighestUnlockedLevel },
                 { "highestWorld", d.HighestUnlockedWorld },
                 { "currentWorld", d.CurrentWorld },
@@ -251,6 +256,11 @@ namespace ArrowQuest.Data
             var p = new PlayerData
             {
                 Coins = MiniJson.GetLong(d, "coins", PlayerData.StartingCoins),
+                Gems = MiniJson.GetInt(d, "gems", 0),
+                InvHint = MiniJson.GetInt(d, "invHint", 0),
+                InvAuto = MiniJson.GetInt(d, "invAuto", 0),
+                InvEraser = MiniJson.GetInt(d, "invEraser", 0),
+                ArrowTheme = MiniJson.GetString(d, "arrowTheme", "classic"),
                 HighestUnlockedLevel = MiniJson.GetInt(d, "highestUnlocked", 1),
                 HighestUnlockedWorld = MiniJson.GetInt(d, "highestWorld", 0),
                 CurrentWorld = MiniJson.GetInt(d, "currentWorld", 0),

@@ -19,6 +19,9 @@ namespace ArrowQuest.Gameplay
         private Vector3 _boardCenter;
         private int _boardW, _boardH;
         private float _lastAspect;
+        private float _zoom = 1f;
+        private Vector2 _pan;
+        private float _boardDist;
 
         // Map
         private float _mapZ;
@@ -42,6 +45,8 @@ namespace ArrowQuest.Gameplay
         public void FrameBoard(Vector3 center, int width, int height)
         {
             _framingBoard = true;
+            _zoom = 1f;
+            _pan = Vector2.zero;
             _boardCenter = center;
             _boardW = width;
             _boardH = height;
@@ -54,19 +59,79 @@ namespace ArrowQuest.Gameplay
             float vHalf = _cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
             float hHalf = Mathf.Atan(Mathf.Tan(vHalf) * _lastAspect);
             // Board half extents plus a margin for the exit border and arrows leaving.
-            float halfW = _boardW * 0.5f + 0.9f;
-            float halfD = _boardH * 0.5f + 0.9f;
+            float halfW = _boardW * 0.5f + 1.1f;
+            float halfD = _boardH * 0.5f + 1.1f;
             float pitch = BoardPitch * Mathf.Deg2Rad;
             float distW = halfW / Mathf.Tan(hHalf);
             // Depth seen at an angle: vertical extent ~ halfD * sin(pitch). Reserve ~30% for HUD bars.
             float distD = (halfD * Mathf.Sin(pitch) + 0.6f) / Mathf.Tan(vHalf) / 0.72f;
             float dist = Mathf.Max(distW, distD, 7f);
+            _boardDist = dist;
+            dist /= _zoom;
             Quaternion rot = Quaternion.Euler(BoardPitch, 0f, 0f);
             // Shift the look point slightly toward the camera so the board sits a bit lower
             // than centre (the top HUD is taller than the bottom one).
-            Vector3 look = _boardCenter + new Vector3(0f, 0f, 0.25f);
+            Vector3 look = _boardCenter + new Vector3(_pan.x, 0f, 0.25f + _pan.y);
             _targetPos = look - rot * Vector3.forward * dist;
             _targetRot = rot;
+        }
+
+        // ---- board zoom / pan (big snake boards) ----
+        public float MaxZoom => Mathf.Max(1f, _boardW / 10f);
+        public float Zoom => _zoom;
+
+        public void ResetBoardZoom()
+        {
+            _zoom = 1f;
+            _pan = Vector2.zero;
+            if (_framingBoard) ComputeBoardFraming();
+        }
+
+        private void ClampPan()
+        {
+            float lim = _boardW * 0.5f * (1f - 1f / _zoom) + 0.5f * (_zoom > 1.01f ? 1f : 0f);
+            _pan.x = Mathf.Clamp(_pan.x, -lim, lim);
+            _pan.y = Mathf.Clamp(_pan.y, -lim, lim);
+            if (_zoom <= 1.001f) _pan = Vector2.zero;
+        }
+
+        /// <summary>Zoom by a factor toward a screen point.</summary>
+        public void ZoomBoard(float factor, Vector2 screen)
+        {
+            if (!_framingBoard) return;
+            float old = _zoom;
+            _zoom = Mathf.Clamp(_zoom * factor, 1f, MaxZoom);
+            if (Mathf.Approximately(old, _zoom)) return;
+            Ray ray = _cam.ScreenPointToRay(screen);
+            var plane = new Plane(Vector3.up, _boardCenter);
+            if (plane.Raycast(ray, out float d))
+            {
+                Vector3 p = ray.GetPoint(d) - (_boardCenter + new Vector3(_pan.x, 0f, _pan.y));
+                float k = 1f - old / _zoom;
+                _pan += new Vector2(p.x, p.z) * k;
+            }
+            ClampPan();
+            ComputeBoardFraming();
+        }
+
+        /// <summary>Drag the zoomed board by a screen delta in pixels.</summary>
+        public void PanBoard(Vector2 deltaPixels)
+        {
+            if (!_framingBoard || _zoom <= 1.001f) return;
+            float vHalf = _cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
+            float unitsPerPixel = 2f * (_boardDist / _zoom) * Mathf.Tan(vHalf) / Mathf.Max(1, Screen.height);
+            _pan -= new Vector2(deltaPixels.x, deltaPixels.y / Mathf.Sin(BoardPitch * Mathf.Deg2Rad)) * unitsPerPixel;
+            ClampPan();
+            ComputeBoardFraming();
+        }
+
+        /// <summary>Centre a zoomed-in board on a world point (hint).</summary>
+        public void FocusBoard(Vector3 world)
+        {
+            if (!_framingBoard || _zoom <= 1.001f) return;
+            _pan = new Vector2(world.x - _boardCenter.x, world.z - _boardCenter.z);
+            ClampPan();
+            ComputeBoardFraming();
         }
 
         public void ShowMap(Vector3 origin, float z)
