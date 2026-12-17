@@ -75,10 +75,14 @@ namespace ArrowQuest.UI
             _progressFill.pivot = new Vector2(0f, 0.5f);
             _progressFill.offsetMin = new Vector2(5f, 5f);
             _progressFill.offsetMax = new Vector2(5f, -5f);
+            // Dark pill behind the counter so it stays readable on white snow worlds.
+            Image leftBg = UIFactory.Image(Root, "ArrowsLeftBg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            UIFactory.Place(leftBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(280f, 48f));
+            leftBg.raycastTarget = false;
             _arrowsLeft = UIFactory.Text(Root, "", 30f, Color.white);
             _arrowsLeft.outlineWidth = 0.2f;
             _arrowsLeft.outlineColor = UITheme.Outline;
-            UIFactory.Place(_arrowsLeft.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(500f, 44f));
+            UIFactory.Place(_arrowsLeft.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(260f, 44f));
 
             const float y = 130f, d = 140f;
             _restart = UIFactory.RoundButton(Root, "restart", UITheme.Purple, d, () => { if (!_tutorialLock) Game.Restart(); }, "Restart");
