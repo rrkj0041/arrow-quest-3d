@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace ArrowQuest.EditorTools
+{
+    /// <summary>
+    /// Build entry points, usable from the menu or the command line:
+    ///   Unity.exe -batchmode -quit -projectPath . -executeMethod ArrowQuest.EditorTools.BuildScript.BuildWebGL
+    ///   Unity.exe -batchmode -quit -projectPath . -executeMethod ArrowQuest.EditorTools.BuildScript.BuildAndroidApk
+    ///   Unity.exe -batchmode -quit -projectPath . -executeMethod ArrowQuest.EditorTools.BuildScript.BuildAndroidAab
+    ///   Unity.exe -batchmode -quit -projectPath . -executeMethod ArrowQuest.EditorTools.BuildScript.BuildWindows
+    /// Android release signing is read from environment variables (never stored in the project):
+    ///   ARROWQUEST_KEYSTORE, ARROWQUEST_KEYSTORE_PASS, ARROWQUEST_KEY_ALIAS, ARROWQUEST_KEY_PASS
+    /// Without them, the debug keystore is used (fine for testing, not for Google Play).
+    /// </summary>
+    public static class BuildScript
+    {
+        [MenuItem("Arrow Quest/Build/WebGL", priority = 20)]
+        public static void BuildWebGL() =>
+            Build(BuildTarget.WebGL, "Builds/WebGL/ArrowQuest3D", () => { });
+
+        [MenuItem("Arrow Quest/Build/Android APK (test)", priority = 21)]
+        public static void BuildAndroidApk() =>
+            Build(BuildTarget.Android, "Builds/Android/ArrowQuest3D.apk", () =>
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                ApplySigningFromEnvironment();
+            });
+
+        [MenuItem("Arrow Quest/Build/Android App Bundle (AAB, release)", priority = 22)]
+        public static void BuildAndroidAab() =>
+            Build(BuildTarget.Android, "Builds/Android/ArrowQuest3D.aab", () =>
+            {
+                EditorUserBuildSettings.buildAppBundle = true;
+                ApplySigningFromEnvironment();
+            });
+
+        [MenuItem("Arrow Quest/Build/Windows (desktop test)", priority = 23)]
+        public static void BuildWindows() =>
+            Build(BuildTarget.StandaloneWindows64, "Builds/Windows/ArrowQuest3D.exe", () => { });
+
+        private static void Build(BuildTarget target, string location, Action prepare)
+        {
+            ProjectSetup.ConfigurePlayer();
+            if (!File.Exists(ProjectSetup.ScenePath)) ProjectSetup.Run();
+
+            if (!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target), target))
+            {
+                Debug.LogError($"[ArrowQuest] {target} build support is not installed. Add the module in Unity Hub > Installs > (version) > Add modules.");
+                if (Application.isBatchMode) EditorApplication.Exit(2);
+                return;
+            }
+
+            prepare();
+            string dir = Path.GetDirectoryName(location);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ProjectSetup.ScenePath },
+                locationPathName = location,
+                target = target,
+                options = BuildOptions.None
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary summary = report.summary;
+            if (summary.result == BuildResult.Succeeded)
+            {
+                Debug.Log($"[ArrowQuest] {target} build succeeded: {location} ({summary.totalSize / (1024f * 1024f):F1} MB) in {summary.totalTime}");
+            }
+            else
+            {
+                Debug.LogError($"[ArrowQuest] {target} build {summary.result} with {summary.totalErrors} error(s).");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
+        }
+
+        private static void ApplySigningFromEnvironment()
+        {
+            string keystore = Environment.GetEnvironmentVariable("ARROWQUEST_KEYSTORE");
+            if (string.IsNullOrEmpty(keystore))
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                Debug.Log("[ArrowQuest] No ARROWQUEST_KEYSTORE set: signing with the debug keystore.");
+                return;
+            }
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = keystore;
+            PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("ARROWQUEST_KEYSTORE_PASS") ?? "";
+            PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("ARROWQUEST_KEY_ALIAS") ?? "";
+            PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("ARROWQUEST_KEY_PASS") ?? "";
+        }
+    }
+}

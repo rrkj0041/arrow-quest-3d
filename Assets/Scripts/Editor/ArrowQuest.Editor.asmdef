@@ -1,0 +1,27 @@
+{
+    "name": "ArrowQuest.Editor",
+    "rootNamespace": "ArrowQuest.EditorTools",
+    "references": [
+        "ArrowQuest.Logic",
+        "ArrowQuest.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "ARROWQUEST_URP"
+        }
+    ],
+    "noEngineReferences": false
+}

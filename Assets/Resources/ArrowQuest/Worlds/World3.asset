@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77abdeae9c2a6754fab9e897cc356644, type: 3}
+  m_Name: World3
+  m_EditorClassIdentifier: ArrowQuest.Runtime::ArrowQuest.Data.WorldData
+  WorldIndex: 2
+  Title: Desert Land
+  Tagline: Golden dunes and the ruins of an ancient city.
+  SkyTop: {r: 0.32, g: 0.6, b: 0.92, a: 1}
+  SkyHorizon: {r: 1, g: 0.9, b: 0.7, a: 1}
+  FogColor: {r: 1, g: 0.88, b: 0.7, a: 1}
+  FogStart: 35
+  FogEnd: 140
+  SunColor: {r: 1, g: 0.92, b: 0.78, a: 1}
+  AmbientSky: {r: 1, g: 0.9, b: 0.75, a: 1}
+  AmbientGround: {r: 0.6, g: 0.45, b: 0.3, a: 1}
+  Ground: {r: 0.96, g: 0.82, b: 0.55, a: 1}
+  MountainRock: {r: 0.88, g: 0.66, b: 0.4, a: 1}
+  MountainCap: {r: 0.98, g: 0.86, b: 0.6, a: 1}
+  SnowLine: 0.5
+  FloatingIslands: 0
+  Trees: 3
+  Foliage: {r: 0.35, g: 0.65, b: 0.35, a: 1}
+  FoliageCap: {r: 1, g: 1, b: 1, a: 1}
+  Trunk: {r: 0.45, g: 0.3, b: 0.2, a: 1}
+  Crystals: 0
+  CrystalColor: {r: 0.6, g: 0.9, b: 1, a: 1}
+  Huts: 0
+  Ruins: 1
+  Water: {r: 0.3, g: 0.75, b: 0.85, a: 1}
+  WaterGlows: 0
+  Flowers: 0
+  Clouds: 0
+  Snowfall: 0
+  BoardTop: {r: 1, g: 0.92, b: 0.75, a: 1}
+  BoardSide: {r: 0.8, g: 0.6, b: 0.35, a: 1}
+  CellDark: {r: 0.95, g: 0.84, b: 0.62, a: 1}
+  Trail: {r: 1, g: 0.95, b: 0.82, a: 1}
+  UiAccent: {r: 1, g: 0.65, b: 0.2, a: 1}
