@@ -51,14 +51,14 @@ namespace ArrowQuest.UI
             _gems = GemPill(Root, new Vector2(-36f, -156f));
 
             Image titlePlate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
-            UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(560f, 150f));
+            UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(400f, 150f)); // fits between the pause button and the coin pill on 9:16
             titlePlate.raycastTarget = false;
             _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, Color.white);
-            UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(520f, 100f));
+            UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(370f, 100f));
             _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.TextSoft);
             _subtitle.outlineWidth = 0.2f;
             _subtitle.outlineColor = UITheme.Outline;
-            UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(540f, 50f));
+            UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(370f, 50f));
 
             _heartRow = UIFactory.Rect("Hearts", Root);
             UIFactory.Place(_heartRow, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(500f, 80f));

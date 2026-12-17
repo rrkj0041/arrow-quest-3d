@@ -511,25 +511,30 @@ namespace ArrowQuest.Core
                     foreach (int k in _gameplayScenery.Keys) if (k != world && (drop < 0 || Mathf.Abs(k - world) > Mathf.Abs(drop - world))) drop = k;
                     if (drop >= 0) { Destroy(_gameplayScenery[drop].gameObject); _gameplayScenery.Remove(drop); }
                 }
+                // Boards grow from 10 to 48 cells, so keep the largest board of this area (its last level)
+                // and the camera's view of it free of trees, houses and the river.
+                int lastLevel = Mathf.Min(LevelCatalog.TotalLevels, (world + 1) * LevelCatalog.LevelsPerStage);
+                float half = Mathf.Max(8.5f, SnakeConfig.For(lastLevel).N * 0.5f + 2.5f);
+                float grow = half - 8.5f;
                 var river = new List<Vector3>();
                 for (int i = 0; i <= 14; i++)
                 {
-                    float x = Mathf.Lerp(-70f, 70f, i / 14f);
-                    river.Add(new Vector3(x, 0f, 16f + Mathf.Sin(i * 0.7f) * 4f));
+                    float x = Mathf.Lerp(-70f - grow * 2f, 70f + grow * 2f, i / 14f);
+                    river.Add(new Vector3(x, 0f, 16f + grow + Mathf.Sin(i * 0.7f) * 4f));
                 }
                 var area = new EnvironmentBuilder.Area
                 {
-                    Center = new Vector3(0f, 0f, 14f),
-                    HalfWidth = 34f,
-                    HalfDepth = 30f,
+                    Center = new Vector3(0f, 0f, 14f + grow * 0.5f),
+                    HalfWidth = 34f + grow,
+                    HalfDepth = 30f + grow,
                     Seed = 100 + world,
                     MountainsMostlyBehind = true,
                     River = river,
                     KeepClear = p =>
                     {
                         // Board plateau and the camera's line of sight to it.
-                        if (Mathf.Abs(p.x) < 8.5f && p.z < 9f) return true;
-                        if (Mathf.Abs(p.x) < 5f + Mathf.Max(0f, p.z) * 0.1f && p.z < 14f) return true;
+                        if (Mathf.Abs(p.x) < half && p.z < half + 0.5f) return true;
+                        if (Mathf.Abs(p.x) < half * 0.6f + Mathf.Max(0f, p.z) * 0.1f && p.z < half + 5.5f) return true;
                         foreach (Vector3 r in river) if ((new Vector2(p.x - r.x, p.z - r.z)).sqrMagnitude < 7f) return true;
                         return false;
                     }
