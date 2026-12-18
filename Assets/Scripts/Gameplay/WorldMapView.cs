@@ -192,7 +192,10 @@ namespace ArrowQuest.Gameplay
                 col.center = new Vector3(0f, 0.6f, 0f);
                 col.size = new Vector3(2f, 1.6f, 2f);
 
-                Child(nodeGo.transform, "Base", ProceduralMeshes.Cylinder(0.95f, 0.18f, 20), baseMat, Vector3.zero, true);
+                Snake.LevelTag tag = Snake.LevelTags.Of(level);
+                Material ringMat = tag == Snake.LevelTag.None ? baseMat : _materials.Lit(PuzzleManager.Hex(Snake.LevelTags.Color(tag)), 0.2f, 0.7f, "tag" + (int)tag);
+                // Special levels (Hard, Boss, ...) stand on a bigger pedestal in their colour.
+                Child(nodeGo.transform, "Base", ProceduralMeshes.Cylinder(tag == Snake.LevelTag.None ? 0.95f : 1.12f, 0.18f, 20), ringMat, Vector3.zero, true);
                 Transform top = Child(nodeGo.transform, "Top", ProceduralMeshes.Cylinder(0.75f, 0.22f, 20), done ? gold : isCurrent ? current : unlocked ? gold : locked, new Vector3(0f, 0.18f, 0f), true);
                 node.Pulse = isCurrent ? top : null;
 

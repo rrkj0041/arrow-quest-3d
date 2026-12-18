@@ -187,6 +187,35 @@ namespace ArrowQuest.Core
             g.OpenLevelSelect(8, 3);
             yield return Shot("map_marsh_night");
 
+            // 2.1 screens: main menu with Time Attack / Weekly open, the weekly event,
+            // a special-level warning, and a Time Attack run with its result.
+            g.OpenMainMenu();
+            yield return Shot("main_menu_unlocked");
+            g.UI.OpenPopup(g.UI.WeeklyEvent);
+            yield return Shot("weekly_event");
+            g.UI.CloseAllPopups();
+            g.StartLevel(10); // Boss: shows the warning screen first
+            yield return Shot("boss_intro");
+            g.UI.CloseAllPopups();
+            g.StartLevel(50); // Super Extreme
+            yield return Shot("super_extreme_intro");
+            g.UI.CloseAllPopups();
+
+            g.StartTimeAttack();
+            yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
+            for (int i = 0; i < 3 && g.Puzzle.Board != null; i++)
+            {
+                var free = g.Puzzle.Board.FreeIds();
+                if (free.Count == 0) break;
+                g.Puzzle.TapArrow(free[0]);
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+            yield return Shot("time_attack");
+            if (g.TimeAttack != null) g.TimeAttack.End();
+            yield return WaitFor(() => g.State.Current == GameState.Victory, 5f);
+            yield return new WaitForSecondsRealtime(1.0f);
+            yield return Shot("time_attack_result");
+
             Debug.Log("[ScreenshotTour] done");
             Application.Quit();
         }

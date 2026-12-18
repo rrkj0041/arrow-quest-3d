@@ -22,6 +22,18 @@ Last updated: 2026-12-17. Unity 6000.3.30f1, URP 17.3.
 | Real phone / touch testing | No device testing done yet | Install the APK, or open the WebGL build on a phone |
 | Performance on low-end phones | Not measured | Profile on a device; `GameConfig` has frame-rate, shadow and snow-particle knobs |
 
+## 2.1.0 (versionCode 11) feature batch
+Added on top of 2.0.0: long-press path preview (green clear / red blocked, blockers pulse), idle
+hint after 20 s, colourblind mode (Okabe-Ito colours + a head shape per colour), arrow skins
+(coins), Magic Wand and Rotate boosters, buy back a heart after a wrong tap (30 coins, no stars),
+win-streak free boosters, special levels (Hard x3, Super Hard x6, Extreme x8, Boss x0, Super Extreme
+every 50th) with a warning screen and bigger rewards, 3D picture reveal (puffy model rises, then
+floats above the victory panel), daily challenge streak + gems + streak freeze, weekly event (5
+levels a week), Time Attack (60 s, unlocks after level 20), 11 new achievements with gems (scrolling
+list), share result text (Android share sheet), tutorial lessons on levels 2 (long-press) and 3
+(boosters), shop tabs, cloud save code (needs docs/PLAY_GAMES_SETUP.md).
+Logic tests: `Assets/Tests/EditMode/FeatureTests.cs`.
+
 ## Feature checklist
 - [x] Main menu with logo, Play/Continue, worlds, daily challenge, daily reward, achievements, settings, coins, stars, sound toggle
 - [x] Snow Valley 3D environment (procedural pines, mountains, frozen river + bridges, huts, crystals, snowfall)

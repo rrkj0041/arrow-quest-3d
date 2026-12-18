@@ -21,21 +21,24 @@ namespace ArrowQuest.UI
         private Image[] _stars;
         private TextMeshProUGUI _heading, _sub, _rewardText, _extra;
         private CoinCounter _coins;
-        private UIButton _next, _retry, _map;
+        private UIButton _next, _retry, _map, _share;
         private Coroutine _sequence;
 
         protected override void Build()
         {
-            Image dim = UIFactory.Image(Root, "Dim", null, new Color(0.02f, 0.06f, 0.18f, 0.45f));
+            // Light dim: the revealed 3D picture floats above the panel and should stay bright.
+            Image dim = UIFactory.Image(Root, "Dim", null, new Color(0.02f, 0.06f, 0.18f, 0.22f));
             UIFactory.Stretch(dim.rectTransform, -400, -400, -400, -400);
             dim.raycastTarget = true;
             _coins = UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
 
-            _rays = UIFactory.Image(Root, "Rays", TextureFactory.Rays, new Color(1f, 0.95f, 0.6f, 0.35f));
-            UIFactory.Place(_rays.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(1300f, 1300f));
+            _rays = UIFactory.Image(Root, "Rays", TextureFactory.Rays, new Color(1f, 0.95f, 0.6f, 0.07f)); // very faint: they are drawn over the 3D picture
+            UIFactory.Place(_rays.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 500f), new Vector2(1300f, 1300f));
+            _rays.raycastTarget = false;
 
-            _panel = UIFactory.Panel(Root, new Vector2(900f, 1080f), UITheme.PanelTop, UITheme.PanelBottom);
-            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(900f, 1080f));
+            // The panel sits low so the 3D picture model can be admired above it.
+            _panel = UIFactory.Panel(Root, new Vector2(900f, 1060f), UITheme.PanelTop, UITheme.PanelBottom);
+            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(900f, 1060f));
             PopTarget = _panel;
 
             Image ribbon = UIFactory.Image(_panel, "Ribbon", TextureFactory.RoundedRect, Color.white, true);
@@ -58,19 +61,27 @@ namespace ArrowQuest.UI
             _next = UIFactory.Button(_panel, "NEXT", UITheme.Green, new Vector2(640f, 160f), () => Game.NextLevel(), "play", 64f);
             UIFactory.Place(_next.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(640f, 160f));
             _retry = UIFactory.RoundButton(_panel, "restart", UITheme.Purple, 120f, () => Game.RetryLevel());
-            UIFactory.Place(_retry.Rect, new Vector2(0.5f, 0f), new Vector2(-120f, 85f), new Vector2(120f, 120f));
+            UIFactory.Place(_retry.Rect, new Vector2(0.5f, 0f), new Vector2(-170f, 85f), new Vector2(120f, 120f));
             _map = UIFactory.RoundButton(_panel, "map", UITheme.Blue, 120f, () => Game.QuitToMap());
-            UIFactory.Place(_map.Rect, new Vector2(0.5f, 0f), new Vector2(120f, 85f), new Vector2(120f, 120f));
+            UIFactory.Place(_map.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 85f), new Vector2(120f, 120f));
+            _share = UIFactory.RoundButton(_panel, "globe", UITheme.Cyan, 120f, () => Game.ShareResult());
+            UIFactory.Place(_share.Rect, new Vector2(0.5f, 0f), new Vector2(170f, 85f), new Vector2(120f, 120f));
         }
 
         public void Present(LevelResult result) => _result = result;
 
         protected override void OnShow()
         {
-            long gained = _result.IsDaily ? _result.DailyCoins + _result.AchievementCoins : _result.Reward.Total + _result.AchievementCoins;
+            long gained = _result.IsDaily ? _result.DailyCoins + _result.AchievementCoins
+                        : _result.IsWeekly ? _result.WeeklyCoins + _result.AchievementCoins
+                        : _result.Reward.Total + _result.AchievementCoins;
             _coins.SetImmediate(Game.Currency.Balance - gained);
-            _heading.text = _result.IsDaily ? "DAILY CLEARED!" : "LEVEL CLEARED!";
-            _sub.text = _result.IsDaily ? $"You revealed: {_result.PictureName}" : $"Level {_result.Level}  •  You revealed: {_result.PictureName}";
+            _heading.text = _result.IsDaily ? "DAILY CLEARED!" : _result.IsWeekly ? "EVENT LEVEL CLEARED!"
+                          : _result.Tag == Snake.LevelTag.Boss ? "BOSS DEFEATED!"
+                          : _result.Tag == Snake.LevelTag.SuperExtreme ? "LEGENDARY!"
+                          : _result.Tag != Snake.LevelTag.None ? Snake.LevelTags.Name(_result.Tag).ToUpperInvariant() + " CLEARED!"
+                          : "LEVEL CLEARED!";
+            _sub.text = _result.IsDaily || _result.IsWeekly ? $"You revealed: {_result.PictureName}" : $"Level {_result.Level}  •  You revealed: {_result.PictureName}";
             _rewardText.text = BuildRewardLines();
             _extra.text = "";
             if (_result.NewAchievements != null && _result.NewAchievements.Length > 0)
@@ -78,9 +89,10 @@ namespace ArrowQuest.UI
             else if (!_result.IsDaily && _result.Completion.CompletedWorld)
                 _extra.text = "World complete! Next world unlocked.";
 
-            bool worldEnd = !_result.IsDaily && (_result.Completion.CompletedWorld || !_result.HasNextLevel);
-            _next.SetText(_result.IsDaily ? "CONTINUE" : worldEnd ? "CONTINUE" : "NEXT LEVEL");
-            _retry.gameObject.SetActive(!_result.IsDaily);
+            bool special = _result.IsDaily || _result.IsWeekly;
+            bool worldEnd = !special && (_result.Completion.CompletedWorld || !_result.HasNextLevel);
+            _next.SetText(_result.IsWeekly && !Game.Weekly.AllCleared ? "NEXT EVENT LEVEL" : special ? "CONTINUE" : worldEnd ? "CONTINUE" : "NEXT LEVEL");
+            _retry.gameObject.SetActive(!special);
 
             foreach (Image s in _stars)
             {
@@ -95,24 +107,51 @@ namespace ArrowQuest.UI
         private string BuildRewardLines()
         {
             if (_result.IsDaily)
-                return _result.DailyCoins > 0 ? $"Daily reward  +{_result.DailyCoins}" : "Daily reward already collected today";
+            {
+                DailyChallengeResultLines(out string lines);
+                return lines;
+            }
+            if (_result.IsWeekly)
+            {
+                var w = new System.Text.StringBuilder();
+                if (_result.WeeklyCoins > 0) w.Append($"Event reward  +{_result.WeeklyCoins}\n");
+                if (_result.WeeklyGems > 0) w.Append($"All 5 cleared! Gems  +{_result.WeeklyGems}\n");
+                if (_result.AchievementCoins > 0) w.Append($"Achievements  +{_result.AchievementCoins}\n");
+                if (w.Length == 0) w.Append("Already cleared");
+                return w.ToString().TrimEnd('\n');
+            }
             var r = _result.Reward;
             var sb = new System.Text.StringBuilder();
+            if (_result.Tag != Snake.LevelTag.None && r.BaseCoins > 0) sb.Append($"{Snake.LevelTags.Name(_result.Tag)}: {Snake.LevelTags.CoinMultiplier(_result.Tag)}x coins!\n");
             if (r.BaseCoins > 0) sb.Append($"Level reward  +{r.BaseCoins}\n");
             if (r.TwoStarCoins > 0) sb.Append($"2-star bonus  +{r.TwoStarCoins}\n");
             if (r.ThreeStarCoins > 0) sb.Append($"3-star bonus  +{r.ThreeStarCoins}\n");
             if (r.WorldCoins > 0) sb.Append($"World complete  +{r.WorldCoins}\n");
             if (_result.AchievementCoins > 0) sb.Append($"Achievements  +{_result.AchievementCoins}\n");
-            if (_result.Gems > 0) sb.Append($"Gems  +{_result.Gems}\n");
+            if (_result.Gems + _result.AchievementGems > 0) sb.Append($"Gems  +{_result.Gems + _result.AchievementGems}\n");
+            if (_result.WinStreak >= 2) sb.Append($"{_result.WinStreak} wins in a row: free booster next level!\n");
             if (sb.Length == 0) sb.Append(_result.Stars < 3 ? "Keep more hearts for more stars!" : "Rewards already collected");
             return sb.ToString().TrimEnd('\n');
+        }
+
+        private void DailyChallengeResultLines(out string lines)
+        {
+            var d = _result.Daily;
+            if (d.Coins <= 0) { lines = "Daily reward already collected today"; return; }
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"Daily reward  +{d.Coins - d.StreakBonusCoins}\n");
+            if (d.StreakBonusCoins > 0) sb.Append($"{d.Streak} day streak bonus  +{d.StreakBonusCoins}\n");
+            if (d.Gems > 0) sb.Append($"Gems  +{d.Gems}\n");
+            if (d.FreezesUsed > 0) sb.Append($"Streak Freeze used ({d.FreezesUsed})\n");
+            lines = sb.ToString().TrimEnd('\n');
         }
 
         private void SetButtonsVisible(bool on)
         {
             _next.gameObject.SetActive(on);
             _map.gameObject.SetActive(on);
-            if (!_result.IsDaily) _retry.gameObject.SetActive(on);
+            _share.gameObject.SetActive(on);
+            if (!_result.IsDaily && !_result.IsWeekly) _retry.gameObject.SetActive(on);
         }
 
         private IEnumerator Sequence(long gained)

@@ -16,6 +16,8 @@ namespace ArrowQuest.UI
         private UIButton _play;
         private UIButton _continue;
         private UIButton _daily;
+        private UIButton _timeAttack;
+        private UIButton _weekly;
         private UIButton _reward;
         private UIButton _sound;
         private TextMeshProUGUI _progress;
@@ -46,10 +48,19 @@ namespace ArrowQuest.UI
             _continue = UIFactory.Button(Root, "CONTINUE", UITheme.Green, new Vector2(640f, 180f), () => Game.Continue(), "play", 70f);
             UIFactory.Place(_continue.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
 
-            UIButton worlds = UIFactory.Button(Root, "WORLDS", UITheme.Blue, new Vector2(640f, 140f), () => Game.OpenWorldSelect(), "map", UITheme.FontLarge);
-            UIFactory.Place(worlds.Rect, new Vector2(0.5f, 0.345f), Vector2.zero, new Vector2(640f, 140f));
-            _daily = UIFactory.Button(Root, "DAILY CHALLENGE", UITheme.Purple, new Vector2(640f, 130f), () => Game.StartDailyChallenge(), "calendar", UITheme.FontBody);
-            UIFactory.Place(_daily.Rect, new Vector2(0.5f, 0.255f), Vector2.zero, new Vector2(640f, 130f));
+            UIButton worlds = UIFactory.Button(Root, "WORLDS", UITheme.Blue, new Vector2(640f, 130f), () => Game.OpenWorldSelect(), "map", UITheme.FontLarge);
+            UIFactory.Place(worlds.Rect, new Vector2(0.5f, 0.355f), Vector2.zero, new Vector2(640f, 130f));
+            _daily = UIFactory.Button(Root, "DAILY CHALLENGE", UITheme.Purple, new Vector2(640f, 120f), () => Game.StartDailyChallenge(), "calendar", UITheme.FontBody);
+            UIFactory.Place(_daily.Rect, new Vector2(0.5f, 0.28f), Vector2.zero, new Vector2(640f, 120f));
+            _timeAttack = UIFactory.Button(Root, "TIME ATTACK", UITheme.Red, new Vector2(400f, 110f), () => Game.StartTimeAttack(), "bolt", 36f);
+            UIFactory.Place(_timeAttack.Rect, new Vector2(0.5f, 0.21f), new Vector2(-210f, 0f), new Vector2(400f, 110f));
+            _weekly = UIFactory.Button(Root, "WEEKLY", UITheme.Orange, new Vector2(400f, 110f), () =>
+            {
+                if (!Progression.WeeklyEventManager.IsUnlocked(Game.Data.HighestUnlockedLevel))
+                    UI.Toast($"Clear level {Progression.WeeklyEventManager.UnlockLevel} to unlock weekly events");
+                else UI.OpenPopup(UI.WeeklyEvent);
+            }, "trophy", 36f);
+            UIFactory.Place(_weekly.Rect, new Vector2(0.5f, 0.21f), new Vector2(210f, 0f), new Vector2(400f, 110f));
 
             // Bottom row of round buttons.
             float y = 0.1f;
@@ -90,7 +101,15 @@ namespace ArrowQuest.UI
             _continue.SetText("LEVEL " + current);
             _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} cleared";
             _stars.text = Game.Data.TotalStars.ToString();
-            _daily.SetText(Game.DailyChallenge.CompletedToday ? "DAILY DONE!" : "DAILY CHALLENGE");
+            int streak = Game.DailyChallenge.CurrentStreak;
+            _daily.SetText(Game.DailyChallenge.CompletedToday ? (streak > 1 ? $"DAILY DONE!  {streak} DAYS" : "DAILY DONE!")
+                         : streak > 0 ? $"DAILY  •  {streak} DAY STREAK" : "DAILY CHALLENGE");
+            bool taOpen = Progression.TimeAttackSession.IsUnlocked(Game.Data.HighestUnlockedLevel);
+            _timeAttack.SetText(taOpen ? (Game.Data.TimeAttackBest > 0 ? $"TIME ATTACK  {Game.Data.TimeAttackBest}" : "TIME ATTACK") : $"LEVEL {Progression.TimeAttackSession.UnlockLevel + 1}+");
+            _timeAttack.Background.color = taOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            bool wkOpen = Progression.WeeklyEventManager.IsUnlocked(Game.Data.HighestUnlockedLevel);
+            _weekly.SetText(wkOpen ? $"WEEKLY  {Game.Weekly.Cleared}/{Progression.WeeklyEventManager.LevelsPerWeek}" : $"LEVEL {Progression.WeeklyEventManager.UnlockLevel + 1}+");
+            _weekly.Background.color = wkOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
             RefreshBadges();
             RefreshSound();
         }

@@ -45,6 +45,9 @@ namespace ArrowQuest.UI
         public AchievementsUI Achievements { get; private set; }
         public AreaUnlockedUI AreaUnlocked { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
+        public LevelIntroUI LevelIntro { get; private set; }
+        public TimeAttackResultUI TimeAttackResult { get; private set; }
+        public WeeklyEventUI WeeklyEvent { get; private set; }
 
         public void Build(GameManager game)
         {
@@ -89,6 +92,9 @@ namespace ArrowQuest.UI
             DailyReward = AddScreen<DailyRewardUI>("DailyReward");
             Achievements = AddScreen<AchievementsUI>("Achievements");
             AreaUnlocked = AddScreen<AreaUnlockedUI>("AreaUnlocked");
+            TimeAttackResult = AddScreen<TimeAttackResultUI>("TimeAttackResult");
+            WeeklyEvent = AddScreen<WeeklyEventUI>("WeeklyEvent");
+            LevelIntro = AddScreen<LevelIntroUI>("LevelIntro");
 
             // Overlay layer for flying coins, toasts and fades (always on top, full screen).
             _overlayRoot = UIFactory.Rect("Overlay", canvasGo.transform);

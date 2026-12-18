@@ -16,7 +16,11 @@ namespace ArrowQuest.UI
     /// </summary>
     public sealed class TutorialOverlay : UIScreen
     {
-        private enum Step { None, TapFree, TapFree2, FreePlay, Rewards }
+        private enum Step { None, TapFree, TapFree2, FreePlay, Rewards, PathHold, PathDone, Boosters }
+
+        /// <summary>Claim keys marking the level 2 (long-press path) and level 3 (boosters) lessons as seen.</summary>
+        public const string PathTutorialKey = "tut:path";
+        public const string BoosterTutorialKey = "tut:boosters";
 
         private Step _step;
         private int _target = -1;   // only this arrow accepts taps (-1 = any)
@@ -63,6 +67,35 @@ namespace ArrowQuest.UI
             Go(Step.TapFree);
         }
 
+        /// <summary>Level 2: teaches the long-press path preview on a blocked arrow.</summary>
+        public void BeginPathLesson()
+        {
+            Game.TutorialActive = true;
+            Game.Puzzle.ArrowPreviewed -= OnPreview;
+            Game.Puzzle.ArrowPreviewed += OnPreview;
+            Show();
+            Go(Step.PathHold);
+        }
+
+        /// <summary>Level 3: a short note about the boosters, then free play.</summary>
+        public void BeginBoosterLesson()
+        {
+            Game.TutorialActive = true;
+            Show();
+            Go(Step.Boosters);
+        }
+
+        private void OnPreview(int id, bool clear)
+        {
+            if (_step != Step.PathHold) return;
+            Go(Step.PathDone);
+        }
+
+        private void MarkLesson(string key)
+        {
+            if (Game.Data.ClaimedRewards.Add(key)) Game.SaveNow();
+        }
+
         private void Go(Step step)
         {
             _step = step;
@@ -70,8 +103,8 @@ namespace ArrowQuest.UI
             _pointAt = -1;
             _target = -1;
             _gotIt.gameObject.SetActive(false);
-            _skip.gameObject.SetActive(step != Step.Rewards);
-            Game.UI.Gameplay.SetTutorialLock(step != Step.FreePlay && step != Step.Rewards);
+            _skip.gameObject.SetActive(step != Step.Rewards && step != Step.Boosters && step != Step.PathDone);
+            Game.UI.Gameplay.SetTutorialLock(step != Step.FreePlay && step != Step.Rewards && step != Step.PathDone && step != Step.Boosters);
             switch (step)
             {
                 case Step.TapFree:
@@ -88,6 +121,26 @@ namespace ArrowQuest.UI
                     if (_delay != null) StopCoroutine(_delay);
                     _delay = StartCoroutine(After(4f, () => { if (_step == Step.FreePlay) _bubble.gameObject.SetActive(false); }));
                     break;
+                case Step.PathHold:
+                    Say("Not sure which arrow can go? PRESS AND HOLD an arrow to see its path. Green = free way, red = blocked.");
+                    PointAtBlocked();
+                    break;
+                case Step.PathDone:
+                    MarkLesson(PathTutorialKey);
+                    Say("That's it! Red arrows flash to show what is in the way. Hold any arrow, any time.");
+                    _hand.gameObject.SetActive(false);
+                    Game.TutorialActive = false;
+                    if (_delay != null) StopCoroutine(_delay);
+                    _delay = StartCoroutine(After(4f, () => { if (_step == Step.PathDone) End(); }));
+                    break;
+                case Step.Boosters:
+                    MarkLesson(BoosterTutorialKey);
+                    _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0f);
+                    _bubble.anchoredPosition = new Vector2(0f, 420f);
+                    Say("Stuck? Boosters below: Hint shows a free arrow, Wand clears 3, Rotate turns an arrow to a free way.");
+                    _hand.gameObject.SetActive(false);
+                    _gotIt.gameObject.SetActive(true);
+                    break;
                 case Step.Rewards:
                     _bubble.gameObject.SetActive(true);
                     _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0f);
@@ -103,6 +156,18 @@ namespace ArrowQuest.UI
         {
             _bubble.gameObject.SetActive(true);
             _text.text = text;
+        }
+
+        private void PointAtBlocked()
+        {
+            SnakeBoard b = Game.Puzzle.Board;
+            if (b == null) { Go(Step.PathDone); return; }
+            int id = -1;
+            foreach (int q in b.LiveIds) if (!b.IsFree(q)) { id = q; break; }
+            if (id < 0) { Go(Step.PathDone); return; }
+            _pointAt = id;
+            _target = -1;
+            _hand.gameObject.SetActive(true);
         }
 
         private void PointAtFree()
@@ -134,6 +199,12 @@ namespace ArrowQuest.UI
         /// <summary>Called by GameManager after the victory screen appears.</summary>
         public void OnVictory()
         {
+            if (_step == Step.PathHold || _step == Step.PathDone || _step == Step.Boosters)
+            {
+                if (_step == Step.PathHold) MarkLesson(PathTutorialKey);
+                End();
+                return;
+            }
             Game.CompleteTutorial();
             Unhook();
             Show();
@@ -142,11 +213,23 @@ namespace ArrowQuest.UI
 
         private void Skip()
         {
-            Game.SkipTutorial();
+            if (_step == Step.PathHold) MarkLesson(PathTutorialKey);
+            else Game.SkipTutorial();
             End();
         }
 
         private void Finish() => End();
+
+        /// <summary>
+        /// Called when the player leaves the level (menu, map, retry, another mode): closes an
+        /// open lesson so its bubble does not stay over other screens. The lesson comes back the
+        /// next time its level is played, unless it was already marked as seen.
+        /// </summary>
+        public void CancelLesson()
+        {
+            if (!IsVisible && _step == Step.None) return;
+            End();
+        }
 
         private void End()
         {
@@ -168,6 +251,7 @@ namespace ArrowQuest.UI
             if (Game.Puzzle != null)
             {
                 Game.Puzzle.ArrowTapped -= OnTap;
+                Game.Puzzle.ArrowPreviewed -= OnPreview;
                 Game.Puzzle.TapFilter = null;
             }
             if (_delay != null) { StopCoroutine(_delay); _delay = null; }

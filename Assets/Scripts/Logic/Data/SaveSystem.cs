@@ -60,14 +60,8 @@ namespace ArrowQuest.Data
         {
             try
             {
-                string payload = MiniJson.Serialize(ToDictionary(data));
-                var envelope = new Dictionary<string, object>
-                {
-                    { "version", PlayerData.CurrentVersion },
-                    { "checksum", Checksum(payload) },
-                    { "payload", payload }
-                };
-                string json = MiniJson.Serialize(envelope);
+                data.LastSavedUnixSeconds = DateKeys.ToUnixSeconds(DateTime.Now);
+                string json = Export(data);
 
                 // Rotate: current primary (if valid) becomes the backup.
                 if (_storage.TryRead(PrimaryFile, out string existing) && TryDecode(existing, out _))
@@ -100,6 +94,24 @@ namespace ArrowQuest.Data
             LastLoadSource = LoadSource.NewPlayer;
             return CreateNew();
         }
+
+        /// <summary>Kept in sync with WeeklyEventManager.LevelsPerWeek (Data cannot reference Progression).</summary>
+        private const int WeeklyEventLevels = 5;
+
+        /// <summary>The checksummed save text for a profile (cloud upload).</summary>
+        public static string Export(PlayerData data)
+        {
+            string payload = MiniJson.Serialize(ToDictionary(data));
+            return MiniJson.Serialize(new Dictionary<string, object>
+            {
+                { "version", PlayerData.CurrentVersion },
+                { "checksum", Checksum(payload) },
+                { "payload", payload }
+            });
+        }
+
+        /// <summary>Reads text made by <see cref="Export"/>; false if it is damaged or from a newer version.</summary>
+        public bool TryImport(string json, out PlayerData data) => TryDecode(json, out data);
 
         public static PlayerData CreateNew()
         {
@@ -172,6 +184,17 @@ namespace ArrowQuest.Data
             }
             d.LevelStars = fixedStars;
             if (d.DailyRewardStreak < 0) d.DailyRewardStreak = 0;
+            if (d.DailyChallengeStreak < 0) d.DailyChallengeStreak = 0;
+            if (d.BestDailyStreak < d.DailyChallengeStreak) d.BestDailyStreak = d.DailyChallengeStreak;
+            if (d.WeeklyEventCleared < 0 || d.WeeklyEventCleared > WeeklyEventLevels) d.WeeklyEventCleared = 0;
+            if (d.TimeAttackBest < 0) d.TimeAttackBest = 0;
+            if (d.WinStreak < 0) d.WinStreak = 0;
+            if (d.Gems < 0) d.Gems = 0;
+            if (d.InvWand < 0) d.InvWand = 0;
+            if (d.InvRotate < 0) d.InvRotate = 0;
+            if (d.StreakFreezes < 0) d.StreakFreezes = 0;
+            if (d.StreakFreezes > 2) d.StreakFreezes = 2;
+            if (string.IsNullOrEmpty(d.ArrowSkin)) d.ArrowSkin = "classic";
             if (d.Settings == null) d.Settings = new GameSettingsData();
             d.Settings.MusicVolume = Clamp01(d.Settings.MusicVolume);
             d.Settings.SfxVolume = Clamp01(d.Settings.SfxVolume);
@@ -217,6 +240,10 @@ namespace ArrowQuest.Data
                 { "invHint", d.InvHint },
                 { "invAuto", d.InvAuto },
                 { "invEraser", d.InvEraser },
+                { "invWand", d.InvWand },
+                { "invRotate", d.InvRotate },
+                { "streakFreezes", d.StreakFreezes },
+                { "arrowSkin", d.ArrowSkin ?? "classic" },
                 { "arrowTheme", d.ArrowTheme ?? "classic" },
                 { "highestUnlocked", d.HighestUnlockedLevel },
                 { "highestWorld", d.HighestUnlockedWorld },
@@ -231,13 +258,29 @@ namespace ArrowQuest.Data
                         { "vibration", d.Settings.VibrationOn },
                         { "language", d.Settings.Language },
                         { "musicVolume", (double)d.Settings.MusicVolume },
-                        { "sfxVolume", (double)d.Settings.SfxVolume }
+                        { "sfxVolume", (double)d.Settings.SfxVolume },
+                        { "colorblind", d.Settings.ColorblindMode },
+                        { "idleHints", d.Settings.IdleHints },
+                        { "cloudSave", d.Settings.CloudSave }
                     }
                 },
                 { "dailyLast", d.DailyRewardLastClaimDate ?? "" },
                 { "dailyStreak", d.DailyRewardStreak },
                 { "challengeLast", d.DailyChallengeLastCompletedDate ?? "" },
                 { "challengeCount", d.DailyChallengesCompleted },
+                { "challengeStreak", d.DailyChallengeStreak },
+                { "bestChallengeStreak", d.BestDailyStreak },
+                { "weeklyWeek", d.WeeklyEventWeek },
+                { "weeklyCleared", d.WeeklyEventCleared },
+                { "weeklyDone", d.WeeklyEventsCompleted },
+                { "timeAttackBest", d.TimeAttackBest },
+                { "winStreak", d.WinStreak },
+                { "timeAttackPlays", d.TimeAttackPlays },
+                { "bossCleared", d.BossLevelsCleared },
+                { "extremeCleared", d.ExtremeLevelsCleared },
+                { "superExtremeCleared", d.SuperExtremeLevelsCleared },
+                { "flawless", d.FlawlessClears },
+                { "savedAt", d.LastSavedUnixSeconds },
                 { "tutorialDone", d.TutorialCompleted },
                 { "celebratedArea", d.CelebratedArea },
                 { "adsDate", d.RewardedAdsDate ?? "" },
@@ -260,11 +303,28 @@ namespace ArrowQuest.Data
                 InvHint = MiniJson.GetInt(d, "invHint", 0),
                 InvAuto = MiniJson.GetInt(d, "invAuto", 0),
                 InvEraser = MiniJson.GetInt(d, "invEraser", 0),
+                InvWand = MiniJson.GetInt(d, "invWand", 1),
+                InvRotate = MiniJson.GetInt(d, "invRotate", 1),
+                StreakFreezes = MiniJson.GetInt(d, "streakFreezes", 0),
+                ArrowSkin = MiniJson.GetString(d, "arrowSkin", "classic"),
                 ArrowTheme = MiniJson.GetString(d, "arrowTheme", "classic"),
                 HighestUnlockedLevel = MiniJson.GetInt(d, "highestUnlocked", 1),
                 HighestUnlockedWorld = MiniJson.GetInt(d, "highestWorld", 0),
                 CurrentWorld = MiniJson.GetInt(d, "currentWorld", 0),
                 DailyChallengesCompleted = MiniJson.GetInt(d, "challengeCount", 0),
+                DailyChallengeStreak = MiniJson.GetInt(d, "challengeStreak", 0),
+                BestDailyStreak = MiniJson.GetInt(d, "bestChallengeStreak", 0),
+                WeeklyEventWeek = MiniJson.GetInt(d, "weeklyWeek", -1),
+                WeeklyEventCleared = MiniJson.GetInt(d, "weeklyCleared", 0),
+                WeeklyEventsCompleted = MiniJson.GetInt(d, "weeklyDone", 0),
+                TimeAttackBest = MiniJson.GetInt(d, "timeAttackBest", 0),
+                WinStreak = MiniJson.GetInt(d, "winStreak", 0),
+                TimeAttackPlays = MiniJson.GetInt(d, "timeAttackPlays", 0),
+                BossLevelsCleared = MiniJson.GetInt(d, "bossCleared", 0),
+                ExtremeLevelsCleared = MiniJson.GetInt(d, "extremeCleared", 0),
+                SuperExtremeLevelsCleared = MiniJson.GetInt(d, "superExtremeCleared", 0),
+                FlawlessClears = MiniJson.GetInt(d, "flawless", 0),
+                LastSavedUnixSeconds = MiniJson.GetLong(d, "savedAt", 0),
                 TotalArrowsCleared = MiniJson.GetInt(d, "totalArrows", 0),
                 DailyRewardLastClaimDate = MiniJson.GetString(d, "dailyLast", ""),
                 DailyRewardStreak = MiniJson.GetInt(d, "dailyStreak", 0),
@@ -309,6 +369,9 @@ namespace ArrowQuest.Data
                 p.Settings.Language = MiniJson.GetString(s2, "language", "en");
                 p.Settings.MusicVolume = (float)GetDouble(s2, "musicVolume", 0.6);
                 p.Settings.SfxVolume = (float)GetDouble(s2, "sfxVolume", 0.9);
+                p.Settings.ColorblindMode = MiniJson.GetBool(s2, "colorblind", false);
+                p.Settings.IdleHints = MiniJson.GetBool(s2, "idleHints", true);
+                p.Settings.CloudSave = MiniJson.GetBool(s2, "cloudSave", false);
             }
             return p;
         }

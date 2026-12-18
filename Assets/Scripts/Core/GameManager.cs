@@ -56,6 +56,8 @@ namespace ArrowQuest.Core
         public ProgressManager Progress { get; private set; }
         public DailyRewardManager DailyReward { get; private set; }
         public DailyChallengeManager DailyChallenge { get; private set; }
+        public WeeklyEventManager Weekly { get; private set; }
+        public CloudSaveService Cloud { get; private set; }
         public AchievementManager Achievements { get; private set; }
         public LevelRepository Levels => _s.Levels;
         public WorldData[] Worlds => _s.Worlds;
@@ -68,8 +70,22 @@ namespace ArrowQuest.Core
         public InputManager Input => _s.Input;
         public CameraRig Rig => _s.Rig;
 
+        public enum PlayMode { Level, Daily, Weekly, TimeAttack }
+
         public LevelDefinition CurrentLevel { get; private set; }
-        public bool IsDailyChallenge { get; private set; }
+        public PlayMode Mode { get; private set; }
+        public bool IsDailyChallenge => Mode == PlayMode.Daily;
+        public bool IsWeekly => Mode == PlayMode.Weekly;
+        public bool IsTimeAttack => Mode == PlayMode.TimeAttack;
+        /// <summary>Weekly event level being played (0..4).</summary>
+        public int WeeklyIndex { get; private set; }
+        /// <summary>Running Time Attack, or null.</summary>
+        public TimeAttackSession TimeAttack { get; private set; }
+        /// <summary>Special-level tag of the board being played.</summary>
+        public LevelTag CurrentTag { get; private set; }
+        /// <summary>Text of the last result, ready to share.</summary>
+        public string LastShareText { get; private set; }
+        private float _levelStart;
         public int CurrentWorld => Mathf.Clamp(Data.CurrentWorld, 0, LevelCatalog.WorldCount - 1);
         public LevelResult LastResult { get; private set; }
         public bool TutorialActive { get; set; }
@@ -93,8 +109,11 @@ namespace ArrowQuest.Core
             Rewards = new RewardManager(Currency, eco);
             Progress = new ProgressManager(Data, services.Levels.Count);
             DailyReward = new DailyRewardManager(Data, Currency, eco, services.Clock);
-            DailyChallenge = new DailyChallengeManager(Data, Rewards, services.Clock);
-            Achievements = new AchievementManager(Data, Rewards);
+            DailyChallenge = new DailyChallengeManager(Data, Rewards, services.Clock, Shop);
+            Weekly = new WeeklyEventManager(Data, Rewards, Shop, services.Clock);
+            Achievements = new AchievementManager(Data, Rewards, Shop);
+            Cloud = gameObject.AddComponent<CloudSaveService>();
+            Cloud.Initialize(services.Save, this);
 
             Currency.Changed += services.Save.MarkDirty;
             Currency.BalanceChanged += (o, n) => CoinsChanged?.Invoke(n);
@@ -103,6 +122,9 @@ namespace ArrowQuest.Core
             Haptics.Enabled = Data.Settings.VibrationOn;
 
             services.Puzzle.SessionFinished += OnSessionFinished;
+            services.Puzzle.ArrowTapped += OnArrowTapped;
+            services.Puzzle.RotateFailed += () => UI.Toast("No clear way for that arrow. Try another one!");
+            ApplyArrowLook();
             services.Puzzle.StateChanged += () => UI.Gameplay.Refresh();
             services.Map.LevelTapped += level => StartLevel(level);
             services.Map.LockedTapped += level => UI.Toast($"Complete level {level - 1} to unlock level {level}");
@@ -145,6 +167,7 @@ namespace ArrowQuest.Core
         public void OpenMainMenu()
         {
             ResumeTime();
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.MainMenu);
             Puzzle.Clear();
             Map.Hide();
@@ -157,6 +180,7 @@ namespace ArrowQuest.Core
 
         public void OpenWorldSelect()
         {
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.WorldSelect);
             Map.Hide();
             Ads.SetContext(AdPlacementContext.LevelSelect);
@@ -207,43 +231,215 @@ namespace ArrowQuest.Core
                 UI.Toast($"Level {level} is locked");
                 return;
             }
-            IsDailyChallenge = false;
+            LevelTag tag = LevelTags.Of(level);
+            if (tag != LevelTag.None && State.Current != GameState.Playing)
+            {
+                // Special level: a warning screen with the rules and the bigger reward first.
+                UI.LevelIntro.Present(level, tag, () => PlayLevel(level));
+                UI.OpenPopup(UI.LevelIntro);
+                return;
+            }
+            PlayLevel(level);
+        }
+
+        private void PlayLevel(int level)
+        {
+            EndTimeAttack(false);
+            Mode = PlayMode.Level;
+            CurrentTag = LevelTags.Of(level);
             LoadAndPlay(Levels.Get(level), () => SnakeLevelCache.Get(level));
         }
 
         public void StartDailyChallenge()
         {
-            IsDailyChallenge = true;
+            EndTimeAttack(false);
+            Mode = PlayMode.Daily;
+            CurrentTag = LevelTag.None;
             LevelDefinition def = DailyChallenge.Today();
-            DateTime d = Clock.Now.Date;
-            int pseudo = 150 + (d.Year * 372 + d.Month * 31 + d.Day) % 700;
-            LoadAndPlay(def, () => SnakeLevelCache.Get(pseudo));
+            LoadAndPlay(def, () => SnakeLevelCache.Get(DailyChallenge.TodayBoardSeed, LevelTag.None));
+        }
+
+        /// <summary>Plays the next level of this week's event.</summary>
+        public void StartWeekly()
+        {
+            if (!WeeklyEventManager.IsUnlocked(Data.HighestUnlockedLevel))
+            {
+                UI.Toast($"Clear level {WeeklyEventManager.UnlockLevel} to unlock weekly events");
+                return;
+            }
+            if (Weekly.AllCleared) { UI.Toast("Weekly event done! A new one starts in " + Weekly.DaysLeft + " day(s)."); return; }
+            EndTimeAttack(false);
+            Mode = PlayMode.Weekly;
+            WeeklyIndex = Weekly.Cleared;
+            CurrentTag = WeeklyEventManager.BoardTag(WeeklyIndex);
+            int board = WeeklyEventManager.BoardLevel(Weekly.WeekIndex, WeeklyIndex);
+            var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
+            LoadAndPlay(def, () => SnakeLevelCache.Get(board, CurrentTag));
+        }
+
+        // ------------------------------------------------------------------ Time Attack
+        public void StartTimeAttack()
+        {
+            if (!TimeAttackSession.IsUnlocked(Data.HighestUnlockedLevel))
+            {
+                UI.Toast($"Clear level {TimeAttackSession.UnlockLevel} to unlock Time Attack");
+                return;
+            }
+            EndTimeAttack(false);
+            Mode = PlayMode.TimeAttack;
+            CurrentTag = LevelTag.None;
+            TimeAttack = new TimeAttackSession(System.Environment.TickCount & 0x7FFFFFFF);
+            Data.TimeAttackPlays++;
+            var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
+            LoadAndPlay(def, () => TimeAttack.NextBoard());
+        }
+
+        private void Update()
+        {
+            if (TimeAttack == null || State.Current != GameState.Playing) return;
+            TimeAttack.Tick(Time.deltaTime); // scaled time: stops while paused
+            if (TimeAttack.Over && Puzzle.InputEnabled) StartCoroutine(TimeAttackOver());
+        }
+
+        private void NextTimeAttackBoard()
+        {
+            TimeAttack.OnBoardCleared();
+            Audio.Play(Sfx.Star, 1f, 1.2f);
+            UI.Toast($"+{TimeAttackSession.ClearBonusSeconds:0} seconds!", 1f);
+            int area = LevelCatalog.AreaOf(Progress.CurrentLevel);
+            Puzzle.Load(CurrentLevel, TimeAttack.NextBoard(), AreaTheme(area), Shop.CurrentTheme);
+        }
+
+        private IEnumerator TimeAttackOver()
+        {
+            Puzzle.InputEnabled = false;
+            TimeAttackSession ta = TimeAttack;
+            int prevBest = Data.TimeAttackBest;
+            bool newBest = ta.Score > prevBest;
+            if (newBest) Data.TimeAttackBest = ta.Score;
+            int coins = TimeAttackSession.CoinsFor(ta.Score);
+            if (coins > 0 && Rewards.GrantTimeAttack(coins) != TransactionResult.Ok) coins = 0;
+            int gems = TimeAttackSession.GemsFor(ta.Score, prevBest);
+            if (gems > 0 && Shop.EarnGems(gems, null) != TransactionResult.Ok) gems = 0;
+            Data.TotalArrowsCleared += ta.ArrowsCleared;
+            List<AchievementDefinition> unlocked = Achievements.Evaluate();
+            LastShareText = ShareCard.ForTimeAttack(ta.Score, ta.BoardsCleared, newBest);
+            _s.Save.SaveNow();
+            Cloud.SyncSoon();
+            Audio.Play(Sfx.Victory);
+            Haptics.Success();
+            State.Set(GameState.Victory);
+            yield return new WaitForSecondsRealtime(0.6f);
+            UI.TimeAttackResult.Present(ta.Score, prevBest, newBest, ta.BoardsCleared, coins, gems + Achievements.LastGems,
+                unlocked.ConvertAll(a => a.Title).ToArray());
+            UI.ShowScreen(UI.TimeAttackResult);
+            TimeAttack = null;
+            Puzzle.QuickMode = false;
+        }
+
+        /// <summary>Stops a running Time Attack (leaving it from the pause menu).</summary>
+        private void EndTimeAttack(bool _)
+        {
+            TimeAttack = null;
+            if (Puzzle != null) Puzzle.QuickMode = false;
+        }
+
+        private void OnArrowTapped(int id, SnakeTapResult r)
+        {
+            if (TimeAttack != null)
+            {
+                if (r == SnakeTapResult.Blocked)
+                {
+                    TimeAttack.OnBlocked();
+                    UI.Toast($"-{TimeAttackSession.MistakePenaltySeconds:0} seconds", 0.8f);
+                }
+                else if (r == SnakeTapResult.Removed || r == SnakeTapResult.Erased) TimeAttack.OnRemoved();
+                UI.Gameplay.Refresh();
+                return;
+            }
+            if (r == SnakeTapResult.Blocked && !TutorialActive) UI.Gameplay.OfferBuyBack();
+        }
+
+        /// <summary>Takes back the heart lost on a wrong tap for coins.</summary>
+        public void BuyBackHeart()
+        {
+            if (Puzzle.Board == null || !Puzzle.Board.CanBuyBack) return;
+            if (Shop.BuyBackHeart() != TransactionResult.Ok)
+            {
+                UI.Toast($"You need {ShopManager.BuyBackPrice} coins");
+                Audio.Play(Sfx.Blocked);
+                return;
+            }
+            Puzzle.BuyBackHeart();
+            _s.Save.MarkDirty();
+        }
+
+        // ------------------------------------------------------------------ Settings that change the board
+        public void ApplyArrowLook()
+        {
+            Puzzle.IdleHintsEnabled = Data.Settings.IdleHints;
+            Puzzle.ApplyLook(Shop.CurrentTheme, Shop.CurrentSkin, Data.Settings.ColorblindMode);
+        }
+
+        public void SetColorblind(bool on) { Data.Settings.ColorblindMode = on; _s.Save.MarkDirty(); ApplyArrowLook(); }
+        public void SetIdleHints(bool on) { Data.Settings.IdleHints = on; _s.Save.MarkDirty(); ApplyArrowLook(); }
+
+        /// <summary>Opens the phone's share sheet with the last result (or copies it on desktop).</summary>
+        public void ShareResult()
+        {
+            if (string.IsNullOrEmpty(LastShareText)) return;
+            if (!NativeShare.ShareText(LastShareText))
+            {
+                GUIUtility.systemCopyBuffer = LastShareText;
+                UI.Toast("Result copied. Paste it in WhatsApp!");
+            }
         }
 
         private void LoadAndPlay(LevelDefinition def, Func<SnakeLevel> board)
         {
             ResumeTime();
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.Loading);
             UI.Transition(() =>
             {
                 CurrentLevel = def;
-                int area = def.Number > 0 ? LevelCatalog.AreaOf(def.Number) : LevelCatalog.AreaOf(Progress.CurrentLevel);
+                int area = def.Number > 0 ? LevelCatalog.AreaOf(def.Number)
+                         : IsWeekly ? (((Weekly.WeekIndex * 7) % LevelCatalog.AreaCount + LevelCatalog.AreaCount) % LevelCatalog.AreaCount)
+                         : LevelCatalog.AreaOf(Progress.CurrentLevel);
                 if (def.Number > 0) CurrentStage = LevelCatalog.StageOf(def.Number);
                 Map.Hide();
                 ApplyWorldScenery(area);
                 _s.Rig.SnapNext();
+                Puzzle.QuickMode = IsTimeAttack;
+                ApplyArrowLook();
                 Puzzle.Load(def, board(), AreaTheme(area), Shop.CurrentTheme);
+                _levelStart = Time.unscaledTime;
+                if (Mode == PlayMode.Level)
+                {
+                    // Win streak: free boosters for winning levels in a row.
+                    var (h, a, e) = WinStreakBonus.For(Data.WinStreak);
+                    if (h + a + e > 0)
+                    {
+                        Puzzle.GrantStreakBonus(h, a, e);
+                        UI.Toast($"{Data.WinStreak} wins in a row! Free booster{(h + a + e > 1 ? "s" : "")} added.", 2f);
+                    }
+                }
                 State.Set(GameState.Playing);
                 Ads.SetContext(AdPlacementContext.ActiveGameplay); // no ads during play
                 UI.ShowScreen(UI.Gameplay);
-                if (!IsDailyChallenge && def.Number == 1 && Config.TutorialEnabled && !Data.TutorialCompleted)
-                    UI.Tutorial.Begin();
+                if (Mode == PlayMode.Level && Config.TutorialEnabled)
+                {
+                    if (def.Number == 1 && !Data.TutorialCompleted) UI.Tutorial.Begin();
+                    else if (def.Number == 2 && !Data.ClaimedRewards.Contains(TutorialOverlay.PathTutorialKey)) UI.Tutorial.BeginPathLesson();
+                    else if (def.Number == 3 && !Data.ClaimedRewards.Contains(TutorialOverlay.BoosterTutorialKey)) UI.Tutorial.BeginBoosterLesson();
+                }
             });
         }
 
         public void NextLevel()
         {
-            if (IsDailyChallenge || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
+            if (IsWeekly) { if (Weekly.AllCleared) OpenMainMenu(); else StartWeekly(); return; }
+            if (Mode != PlayMode.Level || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
             int next = CurrentLevel.Number + 1;
             if (!Levels.Exists(next)) { UI.Toast("You finished every level. Amazing!"); OpenMainMenu(); return; }
             if (LevelCatalog.StartsArea(next))
@@ -263,6 +459,7 @@ namespace ArrowQuest.Core
 
         public void RetryLevel()
         {
+            if (IsTimeAttack || (State.Current == GameState.Victory && TimeAttack == null && Mode == PlayMode.TimeAttack)) { StartTimeAttack(); return; }
             ResumeTime();
             State.Set(GameState.Playing);
             Puzzle.Restart();
@@ -273,7 +470,17 @@ namespace ArrowQuest.Core
         public void QuitToMap()
         {
             ResumeTime();
-            if (IsDailyChallenge) OpenMainMenu();
+            if (TimeAttack != null && State.Current == GameState.Paused)
+            {
+                // Leaving a running Time Attack ends the run and still pays for the score so far.
+                UI.ClosePopup(UI.Pause);
+                State.Set(GameState.Playing);
+                TimeAttack.End();
+                StartCoroutine(TimeAttackOver());
+                return;
+            }
+            EndTimeAttack(false);
+            if (Mode != PlayMode.Level) OpenMainMenu();
             else if (CurrentLevel != null && CurrentLevel.WorldIndex >= 0) OpenLevelSelect(CurrentLevel.WorldIndex, LevelCatalog.StageOf(CurrentLevel.Number));
             else OpenLevelSelect(CurrentWorld);
         }
@@ -282,6 +489,7 @@ namespace ArrowQuest.Core
 
         public void Restart()
         {
+            if (IsTimeAttack) return; // the clock keeps running: no restarts in Time Attack
             Puzzle.Restart();
         }
 
@@ -291,6 +499,8 @@ namespace ArrowQuest.Core
             if (State.Current != GameState.Playing || Puzzle.Board == null) return;
             if (p == PowerUp.Eraser && Puzzle.Board.EraserArmed) { Puzzle.CancelEraser(); return; }
             if (!Puzzle.CanUsePowerUp(p)) { UI.Toast("Not now"); return; }
+            if (p == PowerUp.Rotate && Puzzle.RotateArmed) { Puzzle.CancelRotate(); return; }
+            if (IsTimeAttack) { UI.Toast("No boosters in Time Attack"); return; }
             if (!Puzzle.ConsumeFree(p) && !Shop.ConsumeOwned(p))
             {
                 UI.Toast($"No {p} left. Get more in the shop!");
@@ -300,6 +510,7 @@ namespace ArrowQuest.Core
             Audio.Play(Sfx.Select);
             Puzzle.ApplyPowerUp(p);
             if (p == PowerUp.Eraser) UI.Toast("Tap any arrow to erase it");
+            if (p == PowerUp.Rotate) UI.Toast("Tap a blocked arrow to turn it towards a clear way");
         }
 
         public void OpenShop()
@@ -369,13 +580,22 @@ namespace ArrowQuest.Core
         private void OnSessionFinished(bool won)
         {
             SnakeBoard board = Puzzle.Board;
+            if (TimeAttack != null)
+            {
+                if (won && !TimeAttack.Over) NextTimeAttackBoard();
+                return;
+            }
             Data.TotalMoves += board.Taps;
             if (won)
             {
                 Data.TotalArrowsCleared += board.Total;
                 StartCoroutine(WinRoutine(board));
             }
-            else StartCoroutine(FailRoutine());
+            else
+            {
+                Data.WinStreak = 0;
+                StartCoroutine(FailRoutine());
+            }
         }
 
         private IEnumerator WinRoutine(SnakeBoard board)
@@ -383,8 +603,13 @@ namespace ArrowQuest.Core
             int stars = board.Stars;
             var result = new LevelResult
             {
-                Level = IsDailyChallenge ? 0 : CurrentLevel.Number,
+                Level = Mode == PlayMode.Level ? CurrentLevel.Number : 0,
                 IsDaily = IsDailyChallenge,
+                IsWeekly = IsWeekly,
+                WeeklyIndex = WeeklyIndex,
+                Tag = CurrentTag,
+                Seconds = Time.unscaledTime - _levelStart,
+                HeartsLost = board.Mistakes,
                 Stars = stars,
                 Moves = board.Taps,
                 Mistakes = board.Mistakes,
@@ -392,12 +617,35 @@ namespace ArrowQuest.Core
                 Efficiency = board.Hearts / (float)Mathf.Max(1, board.MaxHearts)
             };
 
+            bool flawless = board.Mistakes == 0 && Puzzle.PowerUpsUsed == 0;
+            if (flawless) Data.FlawlessClears++;
             if (IsDailyChallenge)
             {
-                result.DailyCoins = DailyChallenge.Complete();
+                result.Daily = DailyChallenge.Complete();
+                result.DailyCoins = result.Daily.Coins;
+                result.Gems = result.Daily.Gems;
+                LastShareText = ShareCard.ForLevel("Daily #" + ShareCard.DailyNumber(Clock.Now), stars,
+                    Mathf.Max(0, board.Hearts - board.BoughtBack), board.MaxHearts, result.Seconds, result.Daily.Streak);
+            }
+            else if (IsWeekly)
+            {
+                var (wc, wg) = Weekly.Complete(WeeklyIndex);
+                result.WeeklyCoins = wc;
+                result.WeeklyGems = wg;
+                result.Gems = wg;
+                LastShareText = ShareCard.ForLevel($"Weekly event {WeeklyIndex + 1}/{WeeklyEventManager.LevelsPerWeek}", stars,
+                    Mathf.Max(0, board.Hearts - board.BoughtBack), board.MaxHearts, result.Seconds, 0);
             }
             else
             {
+                Data.WinStreak++;
+                result.WinStreak = Data.WinStreak;
+                if (CurrentTag == LevelTag.Boss) Data.BossLevelsCleared++;
+                if (CurrentTag == LevelTag.Extreme) Data.ExtremeLevelsCleared++;
+                if (CurrentTag == LevelTag.SuperExtreme) { Data.SuperExtremeLevelsCleared++; Data.BossLevelsCleared++; }
+                string title = "Level " + CurrentLevel.Number + (CurrentTag != LevelTag.None ? " (" + LevelTags.Name(CurrentTag) + ")" : "");
+                LastShareText = ShareCard.ForLevel(title, stars, Mathf.Max(0, board.Hearts - board.BoughtBack), board.MaxHearts,
+                    result.Seconds, Data.WinStreak, "wins in a row");
                 result.Completion = Progress.RecordCompletion(CurrentLevel.Number, stars);
                 result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld);
                 result.HasNextLevel = Levels.Exists(CurrentLevel.Number + 1);
@@ -410,17 +658,16 @@ namespace ArrowQuest.Core
             int achievementCoins = 0;
             foreach (AchievementDefinition a in unlocked) achievementCoins += a.CoinReward;
             result.AchievementCoins = achievementCoins;
+            result.AchievementGems = Achievements.LastGems;
             Ads.NotifyLevelCompleted();
             _s.Save.SaveNow();
+            Cloud.SyncSoon();
             LastResult = result;
 
             State.Set(GameState.Victory);
             Ads.SetContext(AdPlacementContext.LevelComplete);
             Audio.Play(Sfx.Victory);
-            Haptics.Success();
-            _s.Effects.Confetti(Puzzle.BoardCenter + new Vector3(-2f, 0.5f, -1f));
-            _s.Effects.Confetti(Puzzle.BoardCenter + new Vector3(2f, 0.5f, -1f));
-            yield return new WaitForSecondsRealtime(1.1f);
+            yield return new WaitForSecondsRealtime(0.5f); // the 3D picture reveal already celebrated
             UI.Victory.Present(result);
             UI.ShowScreen(UI.Victory);
             if (TutorialActive) UI.Tutorial.OnVictory();
@@ -466,6 +713,17 @@ namespace ArrowQuest.Core
         public void SetMusic(bool on) { Data.Settings.MusicOn = on; Audio.ApplySettings(); _s.Save.MarkDirty(); }
         public void SetSound(bool on) { Data.Settings.SoundOn = on; _s.Save.MarkDirty(); }
         public void SetVibration(bool on) { Data.Settings.VibrationOn = on; Haptics.Enabled = on; _s.Save.MarkDirty(); }
+
+        /// <summary>Replaces the whole profile with one from the cloud and restarts the scene.</summary>
+        public void LoadCloudProfile(PlayerData cloud)
+        {
+            var settings = Data.Settings.Clone();
+            cloud.Settings = settings;
+            cloud.Settings.CloudSave = true;
+            _s.Save.Replace(cloud);
+            _s.Save.SaveNow();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
 
         public void SkipTutorial()
         {
