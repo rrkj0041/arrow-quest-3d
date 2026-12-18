@@ -167,6 +167,7 @@ namespace ArrowQuest.Core
         public void OpenMainMenu()
         {
             ResumeTime();
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.MainMenu);
             Puzzle.Clear();
             Map.Hide();
@@ -179,6 +180,7 @@ namespace ArrowQuest.Core
 
         public void OpenWorldSelect()
         {
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.WorldSelect);
             Map.Hide();
             Ads.SetContext(AdPlacementContext.LevelSelect);
@@ -396,6 +398,7 @@ namespace ArrowQuest.Core
         private void LoadAndPlay(LevelDefinition def, Func<SnakeLevel> board)
         {
             ResumeTime();
+            UI.Tutorial.CancelLesson();
             State.Set(GameState.Loading);
             UI.Transition(() =>
             {

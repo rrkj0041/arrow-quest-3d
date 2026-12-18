@@ -220,6 +220,17 @@ namespace ArrowQuest.UI
 
         private void Finish() => End();
 
+        /// <summary>
+        /// Called when the player leaves the level (menu, map, retry, another mode): closes an
+        /// open lesson so its bubble does not stay over other screens. The lesson comes back the
+        /// next time its level is played, unless it was already marked as seen.
+        /// </summary>
+        public void CancelLesson()
+        {
+            if (!IsVisible && _step == Step.None) return;
+            End();
+        }
+
         private void End()
         {
             Unhook();

@@ -191,7 +191,7 @@ namespace ArrowQuest.UI
             if (Game.IsTimeAttack)
             {
                 _title.text = "TIME ATTACK";
-                _subtitle.text = "Clear boards before the clock runs out";
+                _subtitle.text = "Beat the clock!";
             }
             else if (Game.IsWeekly)
             {

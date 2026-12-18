@@ -61,7 +61,7 @@ namespace ArrowQuest.UI
             AddPower(_tabs[0], PowerUp.Auto, "bolt", "Auto", "Clears a free arrow for you", UITheme.Blue, ref y);
             AddPower(_tabs[0], PowerUp.Eraser, "eraser", "Eraser", "Removes any arrow you tap", UITheme.Red, ref y);
             AddPower(_tabs[0], PowerUp.Wand, "star", "Magic Wand", "Clears up to 3 free arrows", UITheme.Pink, ref y);
-            AddPower(_tabs[0], PowerUp.Rotate, "undo", "Rotate", "Turns an arrow to a clear way", UITheme.Cyan, ref y);
+            AddPower(_tabs[0], PowerUp.Rotate, "undo", "Rotate", "Re-aims an arrow to escape", UITheme.Cyan, ref y);
             AddFreeze(_tabs[0], ref y);
 
             y = -400f;
@@ -88,7 +88,7 @@ namespace ArrowQuest.UI
             UIFactory.Place(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(70f, 0f), new Vector2(80f, 80f));
             TextMeshProUGUI n = UIFactory.Text(row, "Streak Freeze", UITheme.FontBody, Color.white, TextAlignmentOptions.Left);
             UIFactory.Place(n.rectTransform, new Vector2(0f, 0.5f), new Vector2(330f, 20f), new Vector2(420f, 56f));
-            TextMeshProUGUI d = UIFactory.Text(row, "Saves your daily streak if you miss a day", 26f, UITheme.TextSoft, TextAlignmentOptions.Left);
+            TextMeshProUGUI d = UIFactory.Text(row, "Saves a missed day's streak", 26f, UITheme.TextSoft, TextAlignmentOptions.Left);
             UIFactory.Place(d.rectTransform, new Vector2(0f, 0.5f), new Vector2(330f, -24f), new Vector2(420f, 40f));
             _freezeOwned = UIFactory.Text(row, "x0", UITheme.FontBody, UITheme.Gold);
             UIFactory.Place(_freezeOwned.rectTransform, new Vector2(1f, 0.5f), new Vector2(-300f, 0f), new Vector2(110f, 60f));
