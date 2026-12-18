@@ -24,14 +24,25 @@ namespace ArrowQuest.UI
             UIFactory.Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(880f, 1200f));
             PopTarget = panel;
 
-            TextMeshProUGUI head = UIFactory.Heading(panel, "TIME'S UP!", UITheme.FontTitle, UITheme.Heading);
-            UIFactory.Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(800f, 120f));
-            _score = UIFactory.Heading(panel, "0", 150f, Color.white);
-            UIFactory.Place(_score.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -260f), new Vector2(800f, 180f));
-            _best = UIFactory.Text(panel, "", UITheme.FontBody, UITheme.Gold);
-            UIFactory.Place(_best.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -380f), new Vector2(800f, 70f));
-            _lines = UIFactory.Text(panel, "", UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
-            UIFactory.Place(_lines.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -540f), new Vector2(780f, 230f));
+            Image ribbon = UIFactory.Image(panel, "Ribbon", Visuals.TextureFactory.RoundedRect, Color.white, true);
+            UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 10f), new Vector2(760f, 150f));
+            ribbon.gameObject.AddComponent<UIGradient>().Set(UITheme.Lighten(UITheme.Red, 0.25f), UITheme.Darken(UITheme.Red, 0.8f));
+            TextMeshProUGUI head = UIFactory.Heading(ribbon.rectTransform, "TIME'S UP!", UITheme.FontTitle, Color.white);
+            UIFactory.Stretch(head.rectTransform, 20, 20, 10, 20);
+
+            Image bolt = UIFactory.Image(panel, "Bolt", Visuals.TextureFactory.Icon("bolt"), UITheme.Yellow);
+            UIFactory.Place(bolt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(110f, 110f));
+            _score = UIFactory.Heading(panel, "0", 170f, Color.white);
+            UIFactory.Place(_score.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -330f), new Vector2(800f, 190f));
+            TextMeshProUGUI pts = UIFactory.Text(panel, "POINTS", UITheme.FontSmall, UITheme.TextSoft);
+            UIFactory.Place(pts.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -435f), new Vector2(400f, 50f));
+            _best = UIFactory.Heading(panel, "", UITheme.FontBody, UITheme.Gold);
+            UIFactory.Place(_best.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -500f), new Vector2(800f, 70f));
+
+            Image box = UIFactory.Image(panel, "Stats", Visuals.TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            UIFactory.Place(box.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -640f), new Vector2(740f, 190f));
+            _lines = UIFactory.Text(box.rectTransform, "", UITheme.FontBody, Color.white, TextAlignmentOptions.Center, true);
+            UIFactory.Stretch(_lines.rectTransform, 20, 20, 14, 14);
 
             UIButton again = UIFactory.Button(panel, "PLAY AGAIN", UITheme.Green, new Vector2(640f, 150f), () => Game.StartTimeAttack(), "restart", 54f);
             UIFactory.Place(again.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 370f), new Vector2(640f, 150f));
@@ -46,7 +57,7 @@ namespace ArrowQuest.UI
             _scoreValue = score;
             _best.text = newBest ? "NEW BEST SCORE!" : "Best: " + previousBest;
             var sb = new System.Text.StringBuilder();
-            sb.Append($"Boards cleared: {boards}\n");
+            sb.Append($"Boards cleared  {boards}\n");
             if (coins > 0) sb.Append($"Coins  +{coins}\n");
             if (gems > 0) sb.Append($"Gems  +{gems}\n");
             if (achievements != null && achievements.Length > 0) sb.Append("Achievement: " + string.Join(", ", achievements));

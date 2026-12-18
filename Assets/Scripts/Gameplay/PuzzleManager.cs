@@ -668,18 +668,17 @@ namespace ArrowQuest.Gameplay
             _rig.ResetBoardZoom();
             SnakeLevel lv = Board.Level;
             int n = Board.N;
-            float height = Mathf.Clamp(n * 0.09f, 0.9f, 3.2f);
+            float height = Mathf.Clamp(n * 0.16f, 1.4f, 6f);
             Mesh mesh = PictureModel.Build(lv, n, height);
             _owned.Add(mesh);
             Color baseCol = PictureColor(lv);
-            Material top = _materials.Lit(baseCol, 0.1f, 0.85f, "picturetop");
-            Material side = _materials.Lit(Color.Lerp(baseCol, Color.black, 0.45f), 0.05f, 0.6f, "pictureside");
+            Material top = _materials.Lit(baseCol, 0.15f, 0.9f, "picturetop");
             _model = new GameObject("PictureModel");
             _model.transform.SetParent(_boardRoot, false);
             _model.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = _model.AddComponent<MeshRenderer>();
-            mr.sharedMaterials = new[] { top, side };
-            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.sharedMaterial = top;
+            mr.shadowCastingMode = ShadowCastingMode.Off; // its shadow on the snow looked like a ghost copy
             _model.transform.localScale = new Vector3(1f, 0.01f, 1f);
             _model.transform.localPosition = new Vector3(0f, 0.04f, 0f);
 
@@ -756,7 +755,8 @@ namespace ArrowQuest.Gameplay
             float k = target / Mathf.Max(1f, n);
             _showcaseScale = new Vector3(k, k, k);
             // Model "up" (its top face) points at the camera; model "forward" (picture top) stays screen-up.
-            _showcaseRot = Quaternion.LookRotation(ct.up, -ct.forward);
+            // Then tip it back a little so the camera sees its rounded depth, not a flat face.
+            _showcaseRot = Quaternion.AngleAxis(-32f, ct.right) * Quaternion.LookRotation(ct.up, -ct.forward);
         }
 
         private static void SetWorldScale(Transform t, Vector3 world)
@@ -773,7 +773,7 @@ namespace ArrowQuest.Gameplay
             while (_showcase && _model != null)
             {
                 float t = Time.unscaledTime - t0;
-                Quaternion swing = Quaternion.AngleAxis(Mathf.Sin(t * 1.3f) * 28f, ct.up) * Quaternion.AngleAxis(Mathf.Sin(t * 0.9f) * 10f, ct.right);
+                Quaternion swing = Quaternion.AngleAxis(Mathf.Sin(t * 1.1f) * 38f, ct.up) * Quaternion.AngleAxis(Mathf.Sin(t * 0.8f) * 8f, ct.right);
                 _model.transform.rotation = swing * _showcaseRot;
                 _model.transform.position = _showcasePos + ct.up * (Mathf.Sin(t * 2f) * 0.08f * _showcaseScale.x * 10f);
                 yield return null;

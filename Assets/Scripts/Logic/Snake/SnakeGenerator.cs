@@ -121,16 +121,26 @@ namespace ArrowQuest.Snake
 
         public static uint Seed(long a, long b) => (uint)((ulong)(a + b) & 0xFFFFFFFFUL);
 
-        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n)
+        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n) => MakeShape(level, n, 0.12);
+
+        /// <summary>
+        /// Picture mask for a level. <paramref name="minFill"/> is the share of the board the picture
+        /// must cover; special levels ask for a fuller picture so their big board is really packed.
+        /// </summary>
+        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n, double minFill)
         {
             var R = new SnakeRandom(Seed(level * 7919L, 13));
             ShapeLibrary.Named[] shapes = ShapeLibrary.Shapes;
             var order = new List<int>(); for (int i = 0; i < shapes.Length; i++) order.Add(i);
             new SnakeRandom(Seed((level - 1) / shapes.Length * 31L, 7)).Shuffle(order);
+            bool dense = minFill > 0.12;
+            (string, ShapeTest, int, bool[,]) best = default;
+            int bestCount = -1;
             for (int tries = 0; ; tries++)
             {
                 ShapeLibrary.Named s;
-                if (tries > 3) s = ShapeLibrary.Blob(R);
+                if (dense) s = tries == 0 ? shapes[order[(level - 1) % shapes.Length]] : shapes[(int)(R.Next() * shapes.Length) % shapes.Length];
+                else if (tries > 3) s = ShapeLibrary.Blob(R);
                 else if (level % 3 == 0 || tries > 0) s = ShapeLibrary.Family(R);
                 else s = shapes[order[(level - 1) % shapes.Length]];
                 if (level <= 3) s = shapes[new[] { 0, 2, 18 }[level - 1]]; // heart, star, diamond to start
@@ -143,7 +153,9 @@ namespace ArrowQuest.Snake
                         m[r, c] = s.Test(flip * ((c + .5) / n * 2 - 1), (r + .5) / n * 2 - 1);
                         if (m[r, c]) count++;
                     }
-                if (count >= Math.Max(24, n * n * .12)) return (s.Name, s.Test, flip, m);
+                if (count > bestCount) { bestCount = count; best = (s.Name, s.Test, flip, m); }
+                if (count >= Math.Max(24, n * n * minFill)) return (s.Name, s.Test, flip, m);
+                if (dense && tries >= 24 && bestCount >= 24) return best; // fullest named picture found
             }
         }
 
@@ -153,7 +165,7 @@ namespace ArrowQuest.Snake
         {
             SnakeConfig cfg = SnakeConfig.For(level, tag);
             var R = new SnakeRandom(Seed(level * 2654435761L, 4099));
-            var (name, test, flip, m) = MakeShape(level, cfg.N);
+            var (name, test, flip, m) = MakeShape(level, cfg.N, tag == LevelTag.None ? 0.12 : 0.42);
             return Build(level, cfg, R, name, test, flip, m);
         }
 
