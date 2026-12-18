@@ -65,6 +65,7 @@ namespace ArrowQuest.Visuals
                     verts.Add(new Vector3(-half + i * cell, h[i, j], half - j * cell));
                 }
             const float eps = 0.002f;
+            SmoothRim(verts, index, h, res + 1, eps);
             for (int j = 0; j < res; j++)
                 for (int i = 0; i < res; i++)
                 {
@@ -120,6 +121,49 @@ namespace ArrowQuest.Visuals
                 for (int i = 0; i < res; i++)
                     if (d[i, j] >= Big) d[i, j] = 3 * res;
             return d;
+        }
+
+        /// <summary>
+        /// The flat rim vertices (height 0, next to a raised one) sit on the grid, so the outline is
+        /// a staircase. A few passes of averaging each rim vertex with its rim neighbours slide them
+        /// along the outline into a smooth curve. Heights are not touched.
+        /// </summary>
+        private static void SmoothRim(List<Vector3> verts, int[,] index, float[,] h, int n, float eps)
+        {
+            var rim = new bool[n, n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    if (h[i, j] >= eps) continue;
+                    for (int dj = -1; dj <= 1 && !rim[i, j]; dj++)
+                        for (int di = -1; di <= 1; di++)
+                        {
+                            int x = i + di, y = j + dj;
+                            if (x >= 0 && y >= 0 && x < n && y < n && h[x, y] >= eps) { rim[i, j] = true; break; }
+                        }
+                }
+            var pos = new Vector3[n, n];
+            for (int pass = 0; pass < 4; pass++)
+            {
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector3 p = verts[index[i, j]];
+                        if (!rim[i, j]) { pos[i, j] = p; continue; }
+                        Vector3 s = p; int c = 1;
+                        for (int dj = -1; dj <= 1; dj++)
+                            for (int di = -1; di <= 1; di++)
+                            {
+                                int x = i + di, y = j + dj;
+                                if ((di == 0 && dj == 0) || x < 0 || y < 0 || x >= n || y >= n || !rim[x, y]) continue;
+                                s += verts[index[x, y]]; c++;
+                            }
+                        pos[i, j] = s / c;
+                    }
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                        verts[index[i, j]] = pos[i, j];
+            }
         }
 
         private static float[,] Blur(float[,] h, int n)

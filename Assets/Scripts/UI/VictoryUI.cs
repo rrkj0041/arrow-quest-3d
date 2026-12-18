@@ -32,7 +32,7 @@ namespace ArrowQuest.UI
             dim.raycastTarget = true;
             _coins = UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
 
-            _rays = UIFactory.Image(Root, "Rays", TextureFactory.Rays, new Color(1f, 0.95f, 0.6f, 0.14f)); // faint: the 3D picture shows through
+            _rays = UIFactory.Image(Root, "Rays", TextureFactory.Rays, new Color(1f, 0.95f, 0.6f, 0.07f)); // very faint: they are drawn over the 3D picture
             UIFactory.Place(_rays.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 500f), new Vector2(1300f, 1300f));
             _rays.raycastTarget = false;
 
