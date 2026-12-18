@@ -20,5 +20,15 @@ namespace ArrowQuest.Core
         public CompletionResult Completion;
         public string[] NewAchievements;
         public bool HasNextLevel;
+        public ArrowQuest.Snake.LevelTag Tag;
+        public DailyChallengeResult Daily;
+        public bool IsWeekly;
+        public int WeeklyIndex;
+        public int WeeklyCoins;
+        public int WeeklyGems;
+        public int AchievementGems;
+        public int WinStreak;
+        public float Seconds;
+        public int HeartsLost;
     }
 }

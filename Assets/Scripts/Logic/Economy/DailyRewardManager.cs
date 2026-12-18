@@ -69,14 +69,20 @@ namespace ArrowQuest.Economy
             int day = NextStreakDay;
             string key = "daily:" + DateKeys.ToKey(today);
             amount = _config.GetDailyReward(day);
+            // Record the claim before paying, so listeners of the balance change (the menu's "!" badge)
+            // already see today's reward as claimed. Rolled back if the payment is refused.
+            int prevStreak = _data.DailyRewardStreak;
+            string prevDate = _data.DailyRewardLastClaimDate;
+            _data.DailyRewardStreak = day;
+            _data.DailyRewardLastClaimDate = DateKeys.ToKey(today);
             TransactionResult tr = _currency.Earn(amount, CoinSource.DailyReward, key);
             if (tr == TransactionResult.AlreadyClaimed)
             {
+                _data.DailyRewardStreak = prevStreak;
+                _data.DailyRewardLastClaimDate = prevDate;
                 amount = 0;
                 return DailyClaimResult.AlreadyClaimedToday;
             }
-            _data.DailyRewardStreak = day;
-            _data.DailyRewardLastClaimDate = DateKeys.ToKey(today);
             return DailyClaimResult.Ok;
         }
     }

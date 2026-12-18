@@ -39,10 +39,10 @@ namespace ArrowQuest.UI
             UIFactory.Place(note.rectTransform, new Vector2(0.5f, 0.14f), Vector2.zero, new Vector2(900f, 60f));
         }
 
-        /// <summary>"ARROW QUEST" + "3D" badge, reused by the main menu.</summary>
+        /// <summary>"SLINQO" + "3D" badge, reused by the main menu.</summary>
         public static void TitleBlock(RectTransform parent, Vector2 anchor)
         {
-            TextMeshProUGUI title = UIFactory.Heading(parent, "ARROW QUEST", 120f, Color.white);
+            TextMeshProUGUI title = UIFactory.Heading(parent, "SLINQO", 140f, Color.white);
             UIFactory.Place(title.rectTransform, anchor, new Vector2(0f, 30f), new Vector2(1000f, 150f));
             title.outlineWidth = 0.28f;
             title.gameObject.AddComponent<UIGradient>().Set(Color.white, new Color(0.7f, 0.9f, 1f));

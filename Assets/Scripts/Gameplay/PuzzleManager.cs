@@ -40,6 +40,42 @@ namespace ArrowQuest.Gameplay
         private float _pinchDist;
         private int _bonusHearts;
 
+        // Long-press path preview
+        private LineRenderer _pathLine;
+        private Material _pathClearMat, _pathBlockedMat, _blockerMat, _glowMat;
+        private int _pathArrow = -1;
+        private readonly List<int> _pathBlockers = new List<int>();
+
+        // Idle hint: movable arrows glow after this many seconds without input
+        public const float IdleHintSeconds = 20f;
+        private float _lastInput;
+        private bool _idleGlow;
+        private readonly List<int> _glowing = new List<int>();
+
+        // 3D picture reveal
+        private GameObject _model;
+        private Light _revealLight;
+        private bool _showcase;
+        private Vector3 _showcasePos;
+        private Quaternion _showcaseRot;
+        private Vector3 _showcaseScale;
+
+        /// <summary>Okabe-Ito colours: tell-apart-able with the common kinds of colour blindness.</summary>
+        public static readonly uint[] ColorblindPalette = { 0xE69F00, 0x56B4E9, 0x009E73, 0xF0E442, 0x0072B2, 0xD55E00 };
+
+        /// <summary>Arrow look; set before <see cref="Load"/> (or call <see cref="ApplyLook"/>).</summary>
+        public ArrowSkinDef Skin = ShopManager.Skins[0];
+        public bool Colorblind;
+        public bool IdleHintsEnabled = true;
+        /// <summary>Time Attack: no hearts shown, no picture reveal, the next board follows at once.</summary>
+        public bool QuickMode;
+        /// <summary>Rotate booster armed: the next tapped arrow turns instead of moving.</summary>
+        public bool RotateArmed { get; private set; }
+        /// <summary>Power-ups used on this board (for the "no help" achievement).</summary>
+        public int PowerUpsUsed { get; private set; }
+        /// <summary>Rotate found no clear direction for the tapped arrow.</summary>
+        public event Action RotateFailed;
+
         public SnakeBoard Board { get; private set; }
         public LevelDefinition Level { get; private set; }
         public bool InputEnabled { get; set; }
@@ -70,7 +106,27 @@ namespace ArrowQuest.Gameplay
             _boardRoot.SetParent(transform, false);
             _input.PointerUp += OnPointerUp;
             _input.Drag += OnDrag;
+            _input.LongPress += OnLongPress;
+            _input.LongPressEnd += HidePath;
+            _input.AnyInput += () => { _lastInput = Time.unscaledTime; StopIdleGlow(); };
             _highlightMat = _materials.Unlit(new Color(1f, 1f, 0.75f), "snakehint");
+            _pathClearMat = _materials.Unlit(new Color(0.25f, 0.9f, 0.35f), "pathclear");
+            _pathBlockedMat = _materials.Unlit(new Color(1f, 0.25f, 0.25f), "pathblocked");
+            _blockerMat = _materials.Unlit(new Color(1f, 0.18f, 0.18f), "blocker");
+            _glowMat = _materials.Unlit(new Color(1f, 0.95f, 0.55f), "idleglow");
+
+            var lineGo = new GameObject("PathPreview");
+            lineGo.transform.SetParent(_boardRoot, false);
+            _pathLine = lineGo.AddComponent<LineRenderer>();
+            _pathLine.useWorldSpace = false;
+            _pathLine.positionCount = 2;
+            _pathLine.widthMultiplier = 0.16f;
+            _pathLine.numCapVertices = 6;
+            _pathLine.alignment = LineAlignment.TransformZ;
+            lineGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // lie flat on the board
+            _pathLine.shadowCastingMode = ShadowCastingMode.Off;
+            _pathLine.receiveShadows = false;
+            _pathLine.enabled = false;
         }
 
         // ------------------------------------------------------------------ Load
@@ -85,6 +141,9 @@ namespace ArrowQuest.Gameplay
             FreeErasers = snake.Config.Erasers;
 
             MakePalette(palette);
+            PowerUpsUsed = 0;
+            RotateArmed = false;
+            _lastInput = Time.unscaledTime;
 
             BuildBoard(theme);
             SpawnArrows();
@@ -95,16 +154,31 @@ namespace ArrowQuest.Gameplay
 
         private void MakePalette(ArrowThemeDef palette)
         {
-            _arrowMats = new Material[palette.Colors.Length];
-            for (int i = 0; i < _arrowMats.Length; i++) _arrowMats[i] = _materials.Lit(Hex(palette.Colors[i]), 0.05f, 0.65f, "snake");
+            uint[] colors = Colorblind ? ColorblindPalette : palette.Colors;
+            _arrowMats = new Material[colors.Length];
+            for (int i = 0; i < _arrowMats.Length; i++) _arrowMats[i] = _materials.Lit(Hex(colors[i]), 0.05f, 0.65f, "snake");
         }
 
         /// <summary>Recolours the arrows on the board (theme picked in the shop).</summary>
-        public void ApplyPalette(ArrowThemeDef palette)
+        public void ApplyPalette(ArrowThemeDef palette) => ApplyLook(palette, Skin, Colorblind);
+
+        /// <summary>New colours / skin / colourblind mode for the arrows already on the board.</summary>
+        public void ApplyLook(ArrowThemeDef palette, ArrowSkinDef skin, bool colorblind)
         {
+            Skin = skin ?? ShopManager.Skins[0];
+            Colorblind = colorblind;
             if (Board == null) return;
             MakePalette(palette);
-            foreach (KeyValuePair<int, SnakeArrowView> kv in _views) kv.Value.SetMaterial(_arrowMats[kv.Key % _arrowMats.Length]);
+            if (_animating.Count == 0) SpawnArrows();
+            else foreach (KeyValuePair<int, SnakeArrowView> kv in _views) kv.Value.SetMaterial(_arrowMats[kv.Key % _arrowMats.Length]);
+        }
+
+        private SnakeArrowView.Style StyleFor(int id)
+        {
+            var st = new SnakeArrowView.Style { Head = Skin.Head, Thickness = Skin.Thickness, Ribbon = Skin.Ribbon };
+            // Colourblind: every colour also gets its own head shape.
+            if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
+            return st;
         }
 
         public static Color Hex(uint rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
@@ -120,6 +194,15 @@ namespace ArrowQuest.Gameplay
             foreach (UnityEngine.Object o in _owned) if (o != null) Destroy(o);
             _owned.Clear();
             _hinted = -1;
+            HidePath();
+            _glowing.Clear();
+            _idleGlow = false;
+            RotateArmed = false;
+            _showcase = false;
+            if (_model != null) Destroy(_model);
+            _model = null;
+            if (_revealLight != null) Destroy(_revealLight.gameObject);
+            _revealLight = null;
             InputEnabled = false;
             Board = null;
             _rig.ResetBoardZoom();
@@ -271,7 +354,7 @@ namespace ArrowQuest.Gameplay
                 var go = new GameObject("Arrow" + p.Id);
                 go.transform.SetParent(_boardRoot, false);
                 var v = go.AddComponent<SnakeArrowView>();
-                v.Build(p, Board.N, _arrowMats[p.Id % _arrowMats.Length], _highlightMat);
+                v.Build(p, Board.N, _arrowMats[p.Id % _arrowMats.Length], _highlightMat, Board.DirOf(p), StyleFor(p.Id));
                 _views[p.Id] = v;
             }
         }
@@ -311,7 +394,7 @@ namespace ArrowQuest.Gameplay
 
         private void OnDrag(Vector2 delta)
         {
-            if (Board == null || !InputEnabled || UnityEngine.Input.touchCount > 1) return;
+            if (Board == null || !InputEnabled || UnityEngine.Input.touchCount > 1 || _input.IsLongPressing) return;
             _rig.PanBoard(delta);
         }
 
@@ -334,6 +417,90 @@ namespace ArrowQuest.Gameplay
 
             if (_hinted >= 0 && _views.TryGetValue(_hinted, out SnakeArrowView hv))
                 hv.SetHighlight(Mathf.Repeat(Time.unscaledTime * 3f, 1f) < 0.6f);
+
+            // Long-press preview: blockers pulse red.
+            if (_pathArrow >= 0)
+            {
+                bool on = Mathf.Repeat(Time.unscaledTime * 4f, 1f) < 0.6f;
+                foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(on ? _blockerMat : null);
+            }
+
+            // Idle hint: after 20 s without input, every arrow that can leave glows softly.
+            if (!_idleGlow && IdleHintsEnabled && !QuickMode && TapFilter == null && _pathArrow < 0 && !Board.Won
+                && Time.unscaledTime - _lastInput > IdleHintSeconds)
+                StartIdleGlow();
+            if (_idleGlow)
+            {
+                bool on = Mathf.Sin(Time.unscaledTime * 4f) > 0f;
+                foreach (int id in _glowing) ViewAt(id)?.SetTint(on ? _glowMat : null);
+            }
+        }
+
+        private void StartIdleGlow()
+        {
+            _idleGlow = true;
+            _glowing.Clear();
+            _glowing.AddRange(FreeArrowIds());
+        }
+
+        private void StopIdleGlow()
+        {
+            if (!_idleGlow) return;
+            _idleGlow = false;
+            foreach (int id in _glowing) ViewAt(id)?.SetTint(null);
+            _glowing.Clear();
+        }
+
+        // ------------------------------------------------------------------ Path preview
+        private void OnLongPress(Vector2 screen)
+        {
+            if (Board == null || !InputEnabled || Board.Won || Board.Lost) return;
+            int id = PickArrow(screen);
+            if (id > 0) ShowPath(id);
+        }
+
+        /// <summary>
+        /// Shows where an arrow would go: a line from its head to the board edge, green if the
+        /// way is clear; red if not, with every arrow in the way pulsing red.
+        /// </summary>
+        public void ShowPath(int id)
+        {
+            HidePath();
+            SnakeArrowView v = ViewAt(id);
+            if (v == null || Board == null) return;
+            StopIdleGlow();
+            SnakePath path = Board.PathOf(id);
+            Vector3 dir = SnakeArrowView.DirVector(Board.DirOf(id));
+            Vector3 head = v.HeadLocal;
+            Vector3 end = path.Cells.Count > 0
+                ? SnakeArrowView.CellLocal(path.Cells[path.Cells.Count - 1].r, path.Cells[path.Cells.Count - 1].c, Board.N) + dir * 0.6f
+                : head + dir * 0.6f;
+            float y = SnakeArrowView.Height + 0.03f;
+            // The line object is turned 90° about X so the ribbon lies flat:
+            // board point (x, y, z) is line-local (x, z, -y).
+            _pathLine.SetPosition(0, new Vector3(head.x, head.z, -y));
+            _pathLine.SetPosition(1, new Vector3(end.x, end.z, -y));
+            _pathLine.sharedMaterial = path.Clear ? _pathClearMat : _pathBlockedMat;
+            _pathLine.enabled = true;
+            _pathArrow = id;
+            _pathBlockers.Clear();
+            _pathBlockers.AddRange(path.Blockers);
+            v.SetHighlight(true);
+            Haptics.Light();
+            _audio.Play(Sfx.Select, 0.5f, path.Clear ? 1.2f : 0.8f);
+            ArrowPreviewed?.Invoke(id, path.Clear);
+        }
+
+        /// <summary>A long-press preview was shown (tutorial listens).</summary>
+        public event Action<int, bool> ArrowPreviewed;
+
+        public void HidePath()
+        {
+            if (_pathLine != null) _pathLine.enabled = false;
+            if (_pathArrow >= 0) ViewAt(_pathArrow)?.SetHighlight(_pathArrow == _hinted);
+            foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(null);
+            _pathBlockers.Clear();
+            _pathArrow = -1;
         }
 
         // ------------------------------------------------------------------ Moves
@@ -350,6 +517,10 @@ namespace ArrowQuest.Gameplay
             if (!InputEnabled || Board == null || Board.Won || Board.Lost || _animating.Contains(id)) return;
             if (TapFilter != null && !TapFilter(id)) return;
             ClearHint();
+            HidePath();
+            StopIdleGlow();
+            _lastInput = Time.unscaledTime;
+            if (RotateArmed) { TryRotate(id); return; }
             SnakeTapResult r = Board.Tap(id, out var blocker);
             switch (r)
             {
@@ -436,12 +607,48 @@ namespace ArrowQuest.Gameplay
             }
         }
 
+        private void TryRotate(int id)
+        {
+            if (!Board.Rotate(id, out SnakeDir d))
+            {
+                _audio.Play(Sfx.Blocked, 0.6f);
+                RotateFailed?.Invoke();
+                return; // stays armed: pick another arrow
+            }
+            RotateArmed = false;
+            SnakeArrowView v = ViewAt(id);
+            if (v != null)
+            {
+                v.Build(Board.Get(id), Board.N, _arrowMats[id % _arrowMats.Length], _highlightMat, d, StyleFor(id));
+                _fx.Sparkle(v.transform.TransformPoint(v.HeadPosition) + Vector3.up * 0.2f, Color.white, 12);
+            }
+            _audio.Play(Sfx.Select, 1f, 1.3f);
+            Haptics.Light();
+            StateChanged?.Invoke();
+        }
+
+        public void CancelRotate()
+        {
+            RotateArmed = false;
+            StateChanged?.Invoke();
+        }
+
+        /// <summary>Buys back the heart lost on the last wrong tap (the caller has already taken the coins).</summary>
+        public bool BuyBackHeart()
+        {
+            if (Board == null || !Board.BuyBackHeart()) return false;
+            _audio.Play(Sfx.Unlock);
+            StateChanged?.Invoke();
+            return true;
+        }
+
         private void CheckEnd()
         {
             if (Board.Won)
             {
                 InputEnabled = false;
-                StartCoroutine(Reveal());
+                if (QuickMode) StartCoroutine(After(0.3f, () => SessionFinished?.Invoke(true)));
+                else StartCoroutine(Reveal());
             }
             else if (Board.Lost)
             {
@@ -450,18 +657,127 @@ namespace ArrowQuest.Gameplay
             }
         }
 
+        /// <summary>
+        /// Board cleared: the picture rises out of the board as a glossy 3D model, a golden light
+        /// flashes, then it floats up towards the camera (above the victory panel) and keeps
+        /// gently turning so its depth shows.
+        /// </summary>
         private IEnumerator Reveal()
         {
             yield return new WaitForSecondsRealtime(0.45f);
             _rig.ResetBoardZoom();
+            SnakeLevel lv = Board.Level;
+            int n = Board.N;
+            float height = Mathf.Clamp(n * 0.16f, 1.4f, 6f);
+            Mesh mesh = PictureModel.Build(lv, n, height);
+            _owned.Add(mesh);
+            Color baseCol = PictureColor(lv);
+            Material top = _materials.Lit(baseCol, 0.15f, 0.9f, "picturetop");
+            _model = new GameObject("PictureModel");
+            _model.transform.SetParent(_boardRoot, false);
+            _model.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = _model.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = top;
+            mr.shadowCastingMode = ShadowCastingMode.Off; // its shadow on the snow looked like a ghost copy
+            _model.transform.localScale = new Vector3(1f, 0.01f, 1f);
+            _model.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+
+            var lightGo = new GameObject("RevealLight");
+            lightGo.transform.SetParent(_boardRoot, false);
+            lightGo.transform.localPosition = new Vector3(0f, n * 0.6f, -n * 0.3f);
+            _revealLight = lightGo.AddComponent<Light>();
+            _revealLight.type = LightType.Point;
+            _revealLight.color = new Color(1f, 0.85f, 0.55f);
+            _revealLight.range = n * 2.5f;
+            _revealLight.intensity = 0f;
+
+            // 1) Rise out of the board while the flat picture fades in underneath.
+            _audio.Play(Sfx.Unlock, 1f, 0.9f);
             float t = 0f;
             while (t < 1f)
             {
-                t += Time.unscaledDeltaTime / 0.7f;
-                SetAlpha(_pictureMat, Mathf.SmoothStep(0f, 1f, t));
+                t += Time.unscaledDeltaTime / 0.65f;
+                float k = Mathf.Clamp01(t);
+                SetAlpha(_pictureMat, Mathf.SmoothStep(0f, 0.6f, k));
+                float s = Ease.OutBack(k);
+                _model.transform.localScale = new Vector3(1f, Mathf.Max(0.01f, s), 1f);
+                _revealLight.intensity = 3f * Mathf.Sin(k * Mathf.PI);
                 yield return null;
             }
+            Vector3 c = _boardRoot.TransformPoint(Vector3.up * height);
+            _fx.Confetti(c + new Vector3(-n * 0.25f, 0.5f, 0f));
+            _fx.Confetti(c + new Vector3(n * 0.25f, 0.5f, 0f));
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i / 6f * Mathf.PI * 2f;
+                _fx.Sparkle(c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * n * 0.35f, baseCol, 10);
+            }
+            Haptics.Success();
+
+            // 2) Fly up towards the camera, turned to face it, into the space above the victory panel.
+            ComputeShowcasePose(n);
+            Vector3 p0 = _model.transform.position;
+            Quaternion r0 = _model.transform.rotation;
+            Vector3 s0 = _model.transform.lossyScale;
+            t = 0f;
+            while (t < 1f)
+            {
+                t += Time.unscaledDeltaTime / 0.8f;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+                _model.transform.position = Vector3.Lerp(p0, _showcasePos, k);
+                _model.transform.rotation = Quaternion.Slerp(r0, _showcaseRot, k);
+                SetWorldScale(_model.transform, Vector3.Lerp(s0, _showcaseScale, k));
+                _revealLight.intensity = Mathf.Lerp(0f, 1.6f, k);
+                yield return null;
+            }
+            _showcase = true;
+            StartCoroutine(Showcase());
             SessionFinished?.Invoke(true);
+        }
+
+        private static Color PictureColor(SnakeLevel lv)
+        {
+            uint[] palette = { 0xFF8787, 0x74C0FC, 0xFFD43B, 0xB197FC, 0x63E6BE, 0xFFA94D, 0xF783AC, 0x8CE99A };
+            return Hex(palette[Mathf.Abs(lv.Level) % palette.Length]);
+        }
+
+        private void ComputeShowcasePose(int n)
+        {
+            Camera cam = _rig.Camera;
+            Transform ct = cam.transform;
+            // A point on the ray through the upper part of the screen, a bit in front of the board.
+            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.76f, 0f));
+            float dist = Vector3.Distance(ct.position, _boardRoot.position) * 0.6f;
+            _showcasePos = ray.GetPoint(dist);
+            float viewH = 2f * dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float viewW = viewH * cam.aspect;
+            float target = Mathf.Min(viewW * 0.55f, viewH * 0.3f);
+            float k = target / Mathf.Max(1f, n);
+            _showcaseScale = new Vector3(k, k, k);
+            // Model "up" (its top face) points at the camera; model "forward" (picture top) stays screen-up.
+            // Then tip it back a little so the camera sees its rounded depth, not a flat face.
+            _showcaseRot = Quaternion.AngleAxis(-32f, ct.right) * Quaternion.LookRotation(ct.up, -ct.forward);
+        }
+
+        private static void SetWorldScale(Transform t, Vector3 world)
+        {
+            Vector3 parent = t.parent != null ? t.parent.lossyScale : Vector3.one;
+            t.localScale = new Vector3(world.x / parent.x, world.y / parent.y, world.z / parent.z);
+        }
+
+        /// <summary>Keeps the revealed model gently swinging and bobbing while the victory screen is up.</summary>
+        private IEnumerator Showcase()
+        {
+            Transform ct = _rig.Camera.transform;
+            float t0 = Time.unscaledTime;
+            while (_showcase && _model != null)
+            {
+                float t = Time.unscaledTime - t0;
+                Quaternion swing = Quaternion.AngleAxis(Mathf.Sin(t * 1.1f) * 38f, ct.up) * Quaternion.AngleAxis(Mathf.Sin(t * 0.8f) * 8f, ct.right);
+                _model.transform.rotation = swing * _showcaseRot;
+                _model.transform.position = _showcasePos + ct.up * (Mathf.Sin(t * 2f) * 0.08f * _showcaseScale.x * 10f);
+                yield return null;
+            }
         }
 
         private static IEnumerator After(float s, Action a)
@@ -481,6 +797,17 @@ namespace ArrowQuest.Gameplay
             FreeHints = lv.Config.Hints; FreeAutos = lv.Config.Pulls; FreeErasers = lv.Config.Erasers;
             _animating.Clear();
             SetAlpha(_pictureMat, 0f);
+            _showcase = false;
+            if (_model != null) Destroy(_model);
+            _model = null;
+            if (_revealLight != null) Destroy(_revealLight.gameObject);
+            _revealLight = null;
+            HidePath();
+            _glowing.Clear();
+            _idleGlow = false;
+            RotateArmed = false;
+            PowerUpsUsed = 0;
+            _lastInput = Time.unscaledTime;
             SpawnArrows();
             _hinted = -1;
             InputEnabled = true;
@@ -497,7 +824,7 @@ namespace ArrowQuest.Gameplay
         }
 
         // ------------------------------------------------------------------ Power-ups
-        public int FreeLeft(PowerUp p) => p == PowerUp.Hint ? FreeHints : p == PowerUp.Auto ? FreeAutos : FreeErasers;
+        public int FreeLeft(PowerUp p) => p == PowerUp.Hint ? FreeHints : p == PowerUp.Auto ? FreeAutos : p == PowerUp.Eraser ? FreeErasers : 0;
 
         /// <summary>Uses one from the level allowance if any; returns false if none left.</summary>
         public bool ConsumeFree(PowerUp p)
@@ -505,7 +832,7 @@ namespace ArrowQuest.Gameplay
             if (FreeLeft(p) <= 0) return false;
             if (p == PowerUp.Hint) FreeHints--;
             else if (p == PowerUp.Auto) FreeAutos--;
-            else FreeErasers--;
+            else if (p == PowerUp.Eraser) FreeErasers--;
             return true;
         }
 
@@ -513,6 +840,7 @@ namespace ArrowQuest.Gameplay
         {
             if (Board == null || Board.Won || Board.Lost || !InputEnabled) return false;
             if (p == PowerUp.Eraser) return !Board.EraserArmed;
+            if (p == PowerUp.Rotate) return !RotateArmed;
             return FreeArrowIds().Count > 0;
         }
 
@@ -523,11 +851,29 @@ namespace ArrowQuest.Gameplay
             return f;
         }
 
+        /// <summary>Win-streak bonus: extra free boosters for this board.</summary>
+        public void GrantStreakBonus(int hints, int autos, int erasers)
+        {
+            FreeHints += Mathf.Max(0, hints);
+            FreeAutos += Mathf.Max(0, autos);
+            FreeErasers += Mathf.Max(0, erasers);
+            StateChanged?.Invoke();
+        }
+
         public void ApplyPowerUp(PowerUp p)
         {
             List<int> free = FreeArrowIds();
+            PowerUpsUsed++;
+            HidePath();
+            StopIdleGlow();
             switch (p)
             {
+                case PowerUp.Wand:
+                    StartCoroutine(Wand(3));
+                    break;
+                case PowerUp.Rotate:
+                    RotateArmed = true;
+                    break;
                 case PowerUp.Hint:
                     if (free.Count == 0) return;
                     ShowHintOn(free[UnityEngine.Random.Range(0, free.Count)], 4f);
@@ -547,6 +893,26 @@ namespace ArrowQuest.Gameplay
                     break;
             }
             StateChanged?.Invoke();
+        }
+
+        /// <summary>Magic Wand: removes up to <paramref name="count"/> free arrows one after another.</summary>
+        private IEnumerator Wand(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (Board == null || Board.Won) yield break;
+                List<int> free = FreeArrowIds();
+                if (free.Count == 0) yield break;
+                int id = free[UnityEngine.Random.Range(0, free.Count)];
+                SnakeArrowView v = ViewAt(id);
+                if (v != null) _fx.Sparkle(v.transform.TransformPoint(v.HeadPosition) + Vector3.up * 0.3f, new Color(0.8f, 0.6f, 1f), 18);
+                Board.ForceRemove(id);
+                AnimateExit(id, false);
+                ArrowTapped?.Invoke(id, SnakeTapResult.Removed);
+                StateChanged?.Invoke();
+                CheckEnd();
+                yield return new WaitForSecondsRealtime(0.18f);
+            }
         }
 
         public void CancelEraser()

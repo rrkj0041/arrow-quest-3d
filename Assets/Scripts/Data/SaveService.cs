@@ -46,6 +46,12 @@ namespace ArrowQuest.Data
             _dirty = false;
         }
 
+        /// <summary>The current profile as checksummed save text (cloud upload).</summary>
+        public string ExportText() => SaveSystem.Export(Data);
+
+        /// <summary>Reads save text from the cloud; false if it is damaged or from a newer version.</summary>
+        public bool TryImport(string text, out PlayerData data) => _saveSystem.TryImport(text, out data);
+
         private void Update()
         {
             if (_dirty && Time.unscaledTime - _dirtySince > FlushDelay) SaveNow();

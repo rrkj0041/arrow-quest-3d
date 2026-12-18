@@ -1,10 +1,25 @@
 using System;
 using System.Collections.Generic;
 using ArrowQuest.Data;
+using ArrowQuest.Snake;
 
 namespace ArrowQuest.Economy
 {
-    public enum PowerUp { Hint, Auto, Eraser }
+    /// <summary>Boosters. Wand removes up to 3 free arrows at once; Rotate turns a tapped arrow to a clear direction.</summary>
+    public enum PowerUp { Hint, Auto, Eraser, Wand, Rotate }
+
+    /// <summary>An arrow style (head shape and body look), bought with coins.</summary>
+    public sealed class ArrowSkinDef
+    {
+        public string Id, Name;
+        public int CoinCost;
+        /// <summary>Head shape: 0 cone, 1 ball, 2 block, 3 diamond, 4 double chevron, 5 flat blade.</summary>
+        public int Head;
+        /// <summary>Tube thickness multiplier.</summary>
+        public float Thickness = 1f;
+        /// <summary>Flattened ribbon body instead of a round tube.</summary>
+        public bool Ribbon;
+    }
 
     /// <summary>An arrow colour palette; classic is free, the rest cost gems.</summary>
     public sealed class ArrowThemeDef
@@ -22,6 +37,8 @@ namespace ArrowQuest.Economy
     public sealed class ShopManager
     {
         public const int HintPrice = 30, AutoPrice = 50, EraserPrice = 60, HeartCoinPrice = 50, HeartGemPrice = 2;
+        /// <summary>Price to take back the heart lost on a wrong tap (cheaper than a revive).</summary>
+        public const int BuyBackPrice = 30;
         public const int MaxGems = 1000000;
 
         public static readonly ArrowThemeDef[] Themes =
@@ -46,16 +63,98 @@ namespace ArrowQuest.Economy
 
         public int Gems => _data.Gems;
 
-        public static int PriceOf(PowerUp p) => p == PowerUp.Hint ? HintPrice : p == PowerUp.Auto ? AutoPrice : EraserPrice;
+        public const int WandPrice = 90, RotatePrice = 40, StreakFreezePrice = 150, MaxStreakFreezes = 2;
 
-        public int Owned(PowerUp p) => p == PowerUp.Hint ? _data.InvHint : p == PowerUp.Auto ? _data.InvAuto : _data.InvEraser;
+        public static readonly ArrowSkinDef[] Skins =
+        {
+            new ArrowSkinDef { Id = "classic", Name = "Classic", CoinCost = 0, Head = 0 },
+            new ArrowSkinDef { Id = "bubble", Name = "Bubble", CoinCost = 300, Head = 1, Thickness = 1.15f },
+            new ArrowSkinDef { Id = "blocky", Name = "Blocky", CoinCost = 400, Head = 2 },
+            new ArrowSkinDef { Id = "gem", Name = "Crystal", CoinCost = 500, Head = 3, Thickness = 0.9f },
+            new ArrowSkinDef { Id = "jet", Name = "Jet", CoinCost = 600, Head = 4 },
+            new ArrowSkinDef { Id = "ribbon", Name = "Ribbon", CoinCost = 800, Head = 5, Ribbon = true },
+        };
+
+        public static int PriceOf(PowerUp p)
+        {
+            switch (p)
+            {
+                case PowerUp.Hint: return HintPrice;
+                case PowerUp.Auto: return AutoPrice;
+                case PowerUp.Eraser: return EraserPrice;
+                case PowerUp.Wand: return WandPrice;
+                default: return RotatePrice;
+            }
+        }
+
+        public int Owned(PowerUp p)
+        {
+            switch (p)
+            {
+                case PowerUp.Hint: return _data.InvHint;
+                case PowerUp.Auto: return _data.InvAuto;
+                case PowerUp.Eraser: return _data.InvEraser;
+                case PowerUp.Wand: return _data.InvWand;
+                default: return _data.InvRotate;
+            }
+        }
 
         private void SetOwned(PowerUp p, int v)
         {
             v = Math.Max(0, v);
-            if (p == PowerUp.Hint) _data.InvHint = v;
-            else if (p == PowerUp.Auto) _data.InvAuto = v;
-            else _data.InvEraser = v;
+            switch (p)
+            {
+                case PowerUp.Hint: _data.InvHint = v; break;
+                case PowerUp.Auto: _data.InvAuto = v; break;
+                case PowerUp.Eraser: _data.InvEraser = v; break;
+                case PowerUp.Wand: _data.InvWand = v; break;
+                default: _data.InvRotate = v; break;
+            }
+        }
+
+        // ---- streak freeze ----
+        public int StreakFreezes => _data.StreakFreezes;
+
+        /// <summary>Keeps the daily-challenge streak alive over one missed day. At most 2 held.</summary>
+        public TransactionResult BuyStreakFreeze()
+        {
+            if (_data.StreakFreezes >= MaxStreakFreezes) return TransactionResult.ExceedsLimit;
+            TransactionResult r = _coins.Spend(StreakFreezePrice, SpendReason.Other);
+            if (r != TransactionResult.Ok) return r;
+            _data.StreakFreezes++;
+            Changed?.Invoke();
+            return TransactionResult.Ok;
+        }
+
+        // ---- skins ----
+        public static ArrowSkinDef Skin(string id)
+        {
+            foreach (ArrowSkinDef k in Skins) if (k.Id == id) return k;
+            return Skins[0];
+        }
+
+        public ArrowSkinDef CurrentSkin => Skin(_data.ArrowSkin);
+        public bool OwnsSkin(string id) => id == "classic" || _data.ClaimedRewards.Contains("skin:" + id);
+
+        public TransactionResult BuySkin(string id)
+        {
+            ArrowSkinDef k = Skin(id);
+            if (k.Id != id) return TransactionResult.NotEligible;
+            if (OwnsSkin(id)) return TransactionResult.AlreadyClaimed;
+            TransactionResult r = _coins.Spend(k.CoinCost, SpendReason.Other);
+            if (r != TransactionResult.Ok) return r;
+            _data.ClaimedRewards.Add("skin:" + id);
+            _data.ArrowSkin = id;
+            Changed?.Invoke();
+            return TransactionResult.Ok;
+        }
+
+        public bool UseSkin(string id)
+        {
+            if (!OwnsSkin(id)) return false;
+            _data.ArrowSkin = id;
+            Changed?.Invoke();
+            return true;
         }
 
         public TransactionResult BuyPowerUp(PowerUp p)
@@ -77,6 +176,8 @@ namespace ArrowQuest.Economy
         }
 
         public TransactionResult BuyHeartWithCoins() => _coins.Spend(HeartCoinPrice, SpendReason.Other);
+
+        public TransactionResult BuyBackHeart() => _coins.Spend(BuyBackPrice, SpendReason.Other);
 
         public TransactionResult BuyHeartWithGems() => SpendGems(HeartGemPrice);
 
@@ -105,6 +206,8 @@ namespace ArrowQuest.Economy
             if (level <= 0) return 0;
             if (stars >= 3 && EarnGems(1, $"gem:3star:{level}") == TransactionResult.Ok) gems += 1;
             if (level % 10 == 0 && EarnGems(5, $"gem:tenth:{level}") == TransactionResult.Ok) gems += 5;
+            int tagGems = LevelTags.BonusGems(LevelTags.Of(level));
+            if (tagGems > 0 && EarnGems(tagGems, $"gem:tag:{level}") == TransactionResult.Ok) gems += tagGems;
             return gems;
         }
 

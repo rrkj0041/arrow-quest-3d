@@ -39,16 +39,22 @@ Install on a phone with USB debugging on: `adb install -r Builds\Android\ArrowQu
 (or copy the APK to the phone and open it). Without a keystore the debug key is used, which is fine for testing.
 
 ## 4. Android App Bundle (Google Play)
-1. Create a keystore once (Unity: Project Settings > Player > Android > Publishing Settings >
-   Keystore Manager), and keep it and its passwords safe and private.
-2. Set the signing details as environment variables for the session (never commit them):
+The game is published as **Slinqo** (package `com.slinqo.game`), an update of the existing Slinqo app,
+so it must be signed with Slinqo's upload key. That key is not kept on this laptop or in git.
+1. Raise `ReleaseVersion` and `ReleaseVersionCode` in `Assets/Scripts/Editor/ProjectSetup.cs` for every upload
+   (2.0.0 / 10 was the first 3D release).
+2. Build a debug-signed bundle:
 ```powershell
-$env:ARROWQUEST_KEYSTORE = "C:\path\to\arrowquest.keystore"; $env:ARROWQUEST_KEYSTORE_PASS = "<keystore password>"; $env:ARROWQUEST_KEY_ALIAS = "<alias>"; $env:ARROWQUEST_KEY_PASS = "<key password>"
+$env:ARROWQUEST_SIGN_LATER = "1"
+& "E:\Unity\Editors\6000.3.30f1\Editor\Unity.exe" -batchmode -quit -projectPath "C:\Users\Sam\Downloads\ArrowQuest3D" -executeMethod ArrowQuest.EditorTools.BuildScript.BuildAndroidAab -logFile Logs\aab.log
 ```
-3. Menu **Arrow Quest > Build > Android App Bundle (AAB, release)** or `-executeMethod ArrowQuest.EditorTools.BuildScript.BuildAndroidAab`.
-   Output: `Builds/Android/ArrowQuest3D.aab`. Increase `Bundle Version Code` in Player Settings for every upload.
+3. Re-sign it with the upload key where the key is kept:
+   `tools/sign-aab.sh ArrowQuest3D.aab Slinqo-X.Y.Z.aab slinqo-release.jks password.txt slinqo`
+   (Alternatively set ARROWQUEST_KEYSTORE / _KEYSTORE_PASS / _KEY_ALIAS / _KEY_PASS and build directly.
+   Without either, the release AAB build stops, so a debug-signed bundle can't be uploaded by mistake.)
 
-Package id: `com.arrowquest.arrowquest3d` (change it in Player Settings before publishing if you want your own).
+Store screenshots (1080x1920): run the Windows build with
+`-popupwindow -screen-fullscreen 0 -screen-width 360 -screen-height 640 -shotSuperSize 3 -screenshotTour <folder>`.
 
 ## 5. Tests
 Window > General > **Test Runner** > EditMode > Run All, then PlayMode > Run All.

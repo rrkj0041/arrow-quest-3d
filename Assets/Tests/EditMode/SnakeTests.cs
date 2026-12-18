@@ -108,7 +108,7 @@ namespace ArrowQuest.Tests
             Assert.IsFalse(shop.ConsumeOwned(PowerUp.Hint));
 
             Assert.AreEqual(TransactionResult.InsufficientFunds, shop.BuyTheme("ocean"));
-            Assert.AreEqual(6, shop.GrantLevelGems(10, 3));      // +1 three stars, +5 tenth level
+            Assert.AreEqual(8, shop.GrantLevelGems(10, 3));      // +1 three stars, +5 tenth level, +2 boss level
             Assert.AreEqual(0, shop.GrantLevelGems(10, 3));      // one-time
             data.Gems = 20;
             Assert.AreEqual(TransactionResult.Ok, shop.BuyTheme("ocean"));

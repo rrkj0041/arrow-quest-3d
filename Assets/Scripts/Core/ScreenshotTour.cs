@@ -16,6 +16,7 @@ namespace ArrowQuest.Core
     {
         private string _dir;
         private int _index;
+        private int _superSize = 1;
 
         public static string RequestedFolder()
         {
@@ -25,9 +26,19 @@ namespace ArrowQuest.Core
             return null;
         }
 
+        /// <summary>Optional <c>-shotSuperSize N</c> (1 to 4): saves each shot at N times the window size.</summary>
+        private static int SuperSizeArg()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-shotSuperSize" && int.TryParse(args[i + 1], out int n)) return Mathf.Clamp(n, 1, 4);
+            return 1;
+        }
+
         public void Begin(GameManager game, string folder)
         {
             _dir = folder;
+            _superSize = SuperSizeArg();
             Directory.CreateDirectory(_dir);
             StartCoroutine(Run(game));
         }
@@ -37,9 +48,18 @@ namespace ArrowQuest.Core
             yield return new WaitForSecondsRealtime(0.9f);
             yield return new WaitForEndOfFrame();
             string path = Path.Combine(_dir, $"{++_index:00}_{name}.png");
-            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
-            tex.Apply();
+            Texture2D tex;
+            if (_superSize > 1)
+            {
+                // Store screenshots: render at N x the window size (e.g. 540x960 -> 1080x1920).
+                tex = ScreenCapture.CaptureScreenshotAsTexture(_superSize);
+            }
+            else
+            {
+                tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+                tex.Apply();
+            }
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Destroy(tex);
             Debug.Log("[ScreenshotTour] " + path);
@@ -166,6 +186,35 @@ namespace ArrowQuest.Core
             g.UI.CloseAllPopups();
             g.OpenLevelSelect(8, 3);
             yield return Shot("map_marsh_night");
+
+            // 2.1 screens: main menu with Time Attack / Weekly open, the weekly event,
+            // a special-level warning, and a Time Attack run with its result.
+            g.OpenMainMenu();
+            yield return Shot("main_menu_unlocked");
+            g.UI.OpenPopup(g.UI.WeeklyEvent);
+            yield return Shot("weekly_event");
+            g.UI.CloseAllPopups();
+            g.StartLevel(10); // Boss: shows the warning screen first
+            yield return Shot("boss_intro");
+            g.UI.CloseAllPopups();
+            g.StartLevel(50); // Super Extreme
+            yield return Shot("super_extreme_intro");
+            g.UI.CloseAllPopups();
+
+            g.StartTimeAttack();
+            yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
+            for (int i = 0; i < 3 && g.Puzzle.Board != null; i++)
+            {
+                var free = g.Puzzle.Board.FreeIds();
+                if (free.Count == 0) break;
+                g.Puzzle.TapArrow(free[0]);
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+            yield return Shot("time_attack");
+            if (g.TimeAttack != null) g.TimeAttack.End();
+            yield return WaitFor(() => g.State.Current == GameState.Victory, 5f);
+            yield return new WaitForSecondsRealtime(1.0f);
+            yield return Shot("time_attack_result");
 
             Debug.Log("[ScreenshotTour] done");
             Application.Quit();

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b86917ca3d9d2d4cb1f5ddfb9127c5f, type: 3}
   m_Name: AdsConfig
   m_EditorClassIdentifier: ArrowQuest.Runtime::ArrowQuest.Monetization.AdsConfig
-  Mode: 1
+  Mode: 0
   UseTestAdUnits: 1
   EnableBanner: 0
   EnableInterstitial: 1

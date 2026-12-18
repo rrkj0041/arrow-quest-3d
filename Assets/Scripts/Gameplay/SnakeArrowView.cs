@@ -32,7 +32,6 @@ namespace ArrowQuest.Gameplay
         public float BodyLength => _bodyLen;
         public Vector3 HeadLocal { get; private set; }
 
-        private static Mesh _cone;
 
         public static Vector3 CellLocal(int r, int c, int n) => new Vector3(c - (n - 1) * 0.5f, Height, (n - 1) * 0.5f - r);
 
@@ -47,13 +46,31 @@ namespace ArrowQuest.Gameplay
             }
         }
 
-        public void Build(SnakePiece p, int n, Material mat, Material highlight)
+        /// <summary>Head shape (0 cone, 1 ball, 2 block, 3 diamond, 4 double chevron, 5 blade) and body look.</summary>
+        public struct Style
+        {
+            public int Head;
+            public float Thickness;
+            public bool Ribbon;
+            public static Style Default => new Style { Head = 0, Thickness = 1f };
+        }
+
+        private float _radius = TubeRadius;
+        private float _flat = 0.85f;
+        private Material _tint;
+
+        public void Build(SnakePiece p, int n, Material mat, Material highlight) => Build(p, n, mat, highlight, p.Dir, Style.Default);
+
+        public void Build(SnakePiece p, int n, Material mat, Material highlight, SnakeDir facing, Style style)
         {
             Id = p.Id;
             _normal = mat;
             _highlight = highlight;
+            _tint = null;
+            _radius = TubeRadius * (style.Thickness > 0f ? style.Thickness : 1f) * (style.Ribbon ? 1.45f : 1f);
+            _flat = style.Ribbon ? 0.32f : 0.85f;
             _path.Clear();
-            Vector3 dir = DirVector(p.Dir);
+            Vector3 dir = DirVector(facing);
 
             var pts = new List<Vector3>();
             foreach (var c in p.Cells) pts.Add(CellLocal(c.r, c.c, n));
@@ -92,16 +109,25 @@ namespace ArrowQuest.Gameplay
                 gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
                 _renderer = gameObject.AddComponent<MeshRenderer>();
                 _renderer.shadowCastingMode = ShadowCastingMode.On;
-                if (_cone == null) _cone = BuildCone();
                 var h = new GameObject("Head");
                 h.transform.SetParent(transform, false);
-                h.AddComponent<MeshFilter>().sharedMesh = _cone;
+                h.AddComponent<MeshFilter>();
                 _headRenderer = h.AddComponent<MeshRenderer>();
                 _headRenderer.shadowCastingMode = ShadowCastingMode.On;
                 _head = h.transform;
             }
+            _head.GetComponent<MeshFilter>().sharedMesh = HeadMesh(style.Head);
             SetHighlight(false);
             SetOffset(0f);
+        }
+
+        /// <summary>Overrides the arrow's look (red flash for blockers, idle glow); null restores it.</summary>
+        public void SetTint(Material m)
+        {
+            _tint = m;
+            Material use = m != null ? m : _normal;
+            _renderer.sharedMaterial = use;
+            _headRenderer.sharedMaterial = use;
         }
 
         public void SetMaterial(Material m)
@@ -112,7 +138,7 @@ namespace ArrowQuest.Gameplay
 
         public void SetHighlight(bool on)
         {
-            Material m = on ? _highlight : _normal;
+            Material m = on ? _highlight : (_tint != null ? _tint : _normal);
             _renderer.sharedMaterial = m;
             _headRenderer.sharedMaterial = m;
         }
@@ -175,7 +201,7 @@ namespace ArrowQuest.Gameplay
                     float ang = s / (float)Sides * Mathf.PI * 2f;
                     Vector3 n = side * Mathf.Cos(ang) + up * Mathf.Sin(ang);
                     // Slightly flattened tube reads better from the top-down camera.
-                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * TubeRadius) + up * (Mathf.Sin(ang) * TubeRadius * 0.85f));
+                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * _radius) + up * (Mathf.Sin(ang) * _radius * _flat));
                     _nrm.Add(n);
                 }
             }
@@ -189,7 +215,7 @@ namespace ArrowQuest.Gameplay
             // Tail cap.
             int centre = _v.Count;
             Vector3 back = (pts[0] - pts[1]).normalized;
-            _v.Add(pts[0] + back * TubeRadius * 0.6f); _nrm.Add(back);
+            _v.Add(pts[0] + back * _radius * 0.6f); _nrm.Add(back);
             for (int s = 0; s < Sides; s++) { _tri.Add(centre); _tri.Add(s); _tri.Add((s + 1) % Sides); }
 
             _mesh.Clear();
@@ -199,30 +225,94 @@ namespace ArrowQuest.Gameplay
             _mesh.RecalculateBounds();
         }
 
-        private static Mesh BuildCone()
+        private static readonly Mesh[] _heads = new Mesh[6];
+
+        /// <summary>Head meshes, one per shape. Shapes read differently from above, so colourblind
+        /// players can tell arrows apart without relying on colour.</summary>
+        public static Mesh HeadMesh(int shape)
         {
-            const int sides = 24;
-            const float r = 0.19f, back = 0.12f, tip = 0.2f;
+            shape = Mathf.Clamp(shape, 0, _heads.Length - 1);
+            if (_heads[shape] != null) return _heads[shape];
             var v = new List<Vector3>(); var t = new List<int>();
-            v.Add(new Vector3(0, 0, tip));
-            for (int i = 0; i < sides; i++)
+            switch (shape)
             {
-                float a = i / (float)sides * Mathf.PI * 2f;
-                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.5f, -back));
+                case 1: AddSphere(v, t, new Vector3(0f, 0f, 0.02f), 0.17f); break;
+                case 2: AddBox(v, t, new Vector3(0f, 0f, 0.03f), new Vector3(0.32f, 0.16f, 0.26f)); break;
+                case 3: AddCone(v, t, 4, 0.2f, 0.16f, 0.26f, 0.6f, 0f, true); break;
+                case 4:
+                    AddCone(v, t, 24, 0.17f, 0.08f, 0.16f, 0.5f, 0.08f, false);
+                    AddCone(v, t, 24, 0.17f, 0.08f, 0.16f, 0.5f, -0.12f, false);
+                    break;
+                case 5: AddCone(v, t, 3, 0.24f, 0.1f, 0.24f, 0.28f, 0f, false); break;
+                default: AddCone(v, t, 24, 0.19f, 0.12f, 0.2f, 0.5f, 0f, false); break;
             }
-            v.Add(new Vector3(0, 0, -back));
-            int baseC = v.Count - 1;
-            for (int i = 0; i < sides; i++)
-            {
-                int a = 1 + i, b = 1 + (i + 1) % sides;
-                t.Add(0); t.Add(b); t.Add(a);
-                t.Add(baseC); t.Add(a); t.Add(b);
-            }
-            var m = new Mesh { name = "SnakeHead" };
+            var m = new Mesh { name = "SnakeHead" + shape };
             m.SetVertices(v);
             m.SetTriangles(t, 0);
             m.RecalculateNormals();
+            m.RecalculateBounds();
+            _heads[shape] = m;
             return m;
+        }
+
+        /// <summary>Cone pointing +z. <paramref name="doubled"/> adds a rear point (diamond).</summary>
+        private static void AddCone(List<Vector3> v, List<int> t, int sides, float r, float back, float tip, float squash, float z, bool doubled)
+        {
+            int o = v.Count;
+            v.Add(new Vector3(0, 0, z + tip));
+            float rot = sides == 4 ? Mathf.PI * 0.25f : (sides == 3 ? Mathf.PI * 0.5f : 0f);
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i / (float)sides * Mathf.PI * 2f + rot;
+                v.Add(new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * squash, z - back * (doubled ? 0f : 1f)));
+            }
+            v.Add(new Vector3(0, 0, z - back - (doubled ? back : 0f)));
+            int baseC = v.Count - 1;
+            for (int i = 0; i < sides; i++)
+            {
+                int a = o + 1 + i, b = o + 1 + (i + 1) % sides;
+                t.Add(o); t.Add(b); t.Add(a);
+                t.Add(baseC); t.Add(a); t.Add(b);
+            }
+        }
+
+        private static void AddSphere(List<Vector3> v, List<int> t, Vector3 c, float r)
+        {
+            const int lat = 8, lon = 14;
+            int o = v.Count;
+            for (int i = 0; i <= lat; i++)
+            {
+                float th = i / (float)lat * Mathf.PI;
+                for (int j = 0; j < lon; j++)
+                {
+                    float ph = j / (float)lon * Mathf.PI * 2f;
+                    v.Add(c + new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th) * 0.8f, Mathf.Sin(th) * Mathf.Sin(ph)) * r);
+                }
+            }
+            for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    int a = o + i * lon + j, b = o + i * lon + (j + 1) % lon, d = a + lon, e = b + lon;
+                    t.Add(a); t.Add(d); t.Add(b); // same winding as the cone (Unity: clockwise = front)
+                    t.Add(b); t.Add(d); t.Add(e);
+                }
+        }
+
+        private static void AddBox(List<Vector3> v, List<int> t, Vector3 c, Vector3 size)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3[] n = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+            foreach (Vector3 f in n)
+            {
+                Vector3 u = Mathf.Abs(f.y) > 0.5f ? Vector3.right : Vector3.up;
+                Vector3 w = Vector3.Cross(f, u);
+                int o = v.Count;
+                Vector3 centre = c + Vector3.Scale(f, h);
+                Vector3 du = Vector3.Scale(u, h), dw = Vector3.Scale(w, h);
+                v.Add(centre - du - dw); v.Add(centre - du + dw); v.Add(centre + du + dw); v.Add(centre + du - dw);
+                t.Add(o); t.Add(o + 1); t.Add(o + 2);
+                t.Add(o); t.Add(o + 2); t.Add(o + 3);
+            }
         }
 
         private void OnDestroy()

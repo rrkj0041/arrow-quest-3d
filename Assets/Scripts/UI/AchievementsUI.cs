@@ -40,11 +40,24 @@ namespace ArrowQuest.UI
             _achievementsPage = UIFactory.Rect("Achievements", panel);
             UIFactory.Stretch(_achievementsPage, 30, 30, 220, 40);
             List<AchievementDefinition> all = AchievementManager.All;
-            float rowH = Mathf.Min(170f, 1200f / Mathf.Max(1, all.Count));
+            const float rowH = 150f;
+            // Scrolling list: 18 achievements do not fit on one screen.
+            _achievementsPage.gameObject.AddComponent<RectMask2D>();
+            Image hit = _achievementsPage.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f); // catches drags between rows
+            RectTransform content = UIFactory.Rect("Content", _achievementsPage);
+            content.anchorMin = new Vector2(0f, 1f); content.anchorMax = new Vector2(1f, 1f); content.pivot = new Vector2(0.5f, 1f);
+            content.offsetMin = new Vector2(0f, -all.Count * rowH); content.offsetMax = Vector2.zero;
+            var scroll = _achievementsPage.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = _achievementsPage;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
             for (int i = 0; i < all.Count; i++)
             {
                 var r = new Row();
-                r.Bg = UIFactory.Image(_achievementsPage, "Row" + i, TextureFactory.RoundedRect, UITheme.PanelDark, true);
+                r.Bg = UIFactory.Image(content, "Row" + i, TextureFactory.RoundedRect, UITheme.PanelDark, true);
                 RectTransform rt = r.Bg.rectTransform;
                 rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
                 rt.offsetMin = new Vector2(0f, -(i + 1) * rowH + 10f);
@@ -63,8 +76,9 @@ namespace ArrowQuest.UI
                 r.Fill = fill.rectTransform;
                 r.Fill.anchorMin = Vector2.zero; r.Fill.anchorMax = new Vector2(0f, 1f); r.Fill.pivot = new Vector2(0f, 0.5f);
                 r.Fill.offsetMin = Vector2.zero; r.Fill.offsetMax = Vector2.zero;
-                r.Reward = UIFactory.Text(rt, "+" + all[i].CoinReward, 36f, UITheme.Gold);
-                UIFactory.Place(r.Reward.rectTransform, new Vector2(1f, 0.5f), new Vector2(-80f, 0f), new Vector2(140f, 60f));
+                string reward = "+" + all[i].CoinReward + (all[i].GemReward > 0 ? "\n+" + all[i].GemReward + " gems" : "");
+                r.Reward = UIFactory.Text(rt, reward, 32f, UITheme.Gold);
+                UIFactory.Place(r.Reward.rectTransform, new Vector2(1f, 0.5f), new Vector2(-90f, 0f), new Vector2(160f, 100f));
                 _rows.Add(r);
             }
 
@@ -130,7 +144,9 @@ namespace ArrowQuest.UI
                 $"Levels cleared: {d.LevelStars.Count}/{LevelCatalog.TotalLevels}\n" +
                 $"3-star levels: {d.ThreeStarLevels}\n" +
                 $"Arrows cleared: {d.TotalArrowsCleared}\n" +
-                $"Daily challenges: {d.DailyChallengesCompleted}";
+                $"Daily challenges: {d.DailyChallengesCompleted} (best streak {d.BestDailyStreak})\n" +
+                $"Time Attack best: {d.TimeAttackBest}\n" +
+                $"Bosses beaten: {d.BossLevelsCleared}";
         }
     }
 }

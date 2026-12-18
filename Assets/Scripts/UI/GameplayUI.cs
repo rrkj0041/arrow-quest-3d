@@ -20,7 +20,11 @@ namespace ArrowQuest.UI
         private CoinCounter _coins;
         private RectTransform _heartRow;
         private readonly System.Collections.Generic.List<Image> _hearts = new System.Collections.Generic.List<Image>();
-        private UIButton _pause, _shop, _restart, _hint, _auto, _eraser;
+        private UIButton _pause, _shop, _restart, _hint, _auto, _eraser, _wand, _rotate, _buyBack;
+        private RectTransform _progressBar, _tagPill;
+        private Image _tagBg, _arrowsLeftBg;
+        private TextMeshProUGUI _tagText, _timer, _streak;
+        private float _buyBackUntil;
         private bool _tutorialLock;
         private float _progressShown;
         private int _lastHearts = -1;
@@ -51,19 +55,20 @@ namespace ArrowQuest.UI
             _gems = GemPill(Root, new Vector2(-36f, -156f));
 
             Image titlePlate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
-            UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(560f, 150f));
+            UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(400f, 150f)); // fits between the pause button and the coin pill on 9:16
             titlePlate.raycastTarget = false;
             _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, Color.white);
-            UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(520f, 100f));
+            UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(370f, 100f));
             _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.TextSoft);
             _subtitle.outlineWidth = 0.2f;
             _subtitle.outlineColor = UITheme.Outline;
-            UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(540f, 50f));
+            UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(370f, 50f));
 
             _heartRow = UIFactory.Rect("Hearts", Root);
             UIFactory.Place(_heartRow, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(500f, 80f));
 
             RectTransform bar = UIFactory.Rect("Progress", Root);
+            _progressBar = bar;
             UIFactory.Place(bar, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(480f, 30f));
             Image barBg = UIFactory.Image(bar, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(barBg.rectTransform);
@@ -75,20 +80,63 @@ namespace ArrowQuest.UI
             _progressFill.pivot = new Vector2(0f, 0.5f);
             _progressFill.offsetMin = new Vector2(5f, 5f);
             _progressFill.offsetMax = new Vector2(5f, -5f);
+            // Dark pill behind the counter so it stays readable on white snow worlds.
+            Image leftBg = UIFactory.Image(Root, "ArrowsLeftBg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            _arrowsLeftBg = leftBg;
+            UIFactory.Place(leftBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(280f, 48f));
+            leftBg.raycastTarget = false;
             _arrowsLeft = UIFactory.Text(Root, "", 30f, Color.white);
             _arrowsLeft.outlineWidth = 0.2f;
             _arrowsLeft.outlineColor = UITheme.Outline;
-            UIFactory.Place(_arrowsLeft.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(500f, 44f));
+            UIFactory.Place(_arrowsLeft.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(260f, 44f));
 
-            const float y = 130f, d = 140f;
+            // Bottom row: restart and five boosters.
+            const float y = 128f, d = 124f;
+            float[] xs = { 0.09f, 0.254f, 0.418f, 0.582f, 0.746f, 0.91f };
             _restart = UIFactory.RoundButton(Root, "restart", UITheme.Purple, d, () => { if (!_tutorialLock) Game.Restart(); }, "Restart");
-            UIFactory.Place(_restart.Rect, new Vector2(0.14f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(_restart.Rect, new Vector2(xs[0], 0f), new Vector2(0f, y), new Vector2(d, d));
             _hint = UIFactory.RoundButton(Root, "hint", UITheme.Green, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Hint); }, "Hint");
-            UIFactory.Place(_hint.Rect, new Vector2(0.38f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(_hint.Rect, new Vector2(xs[1], 0f), new Vector2(0f, y), new Vector2(d, d));
             _auto = UIFactory.RoundButton(Root, "bolt", UITheme.Blue, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Auto); }, "Auto");
-            UIFactory.Place(_auto.Rect, new Vector2(0.62f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(_auto.Rect, new Vector2(xs[2], 0f), new Vector2(0f, y), new Vector2(d, d));
             _eraser = UIFactory.RoundButton(Root, "eraser", UITheme.Red, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Eraser); }, "Eraser");
-            UIFactory.Place(_eraser.Rect, new Vector2(0.86f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(_eraser.Rect, new Vector2(xs[3], 0f), new Vector2(0f, y), new Vector2(d, d));
+            _wand = UIFactory.RoundButton(Root, "star", UITheme.Pink, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Wand); }, "Wand");
+            UIFactory.Place(_wand.Rect, new Vector2(xs[4], 0f), new Vector2(0f, y), new Vector2(d, d));
+            _rotate = UIFactory.RoundButton(Root, "undo", UITheme.Cyan, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Rotate); }, "Rotate");
+            UIFactory.Place(_rotate.Rect, new Vector2(xs[5], 0f), new Vector2(0f, y), new Vector2(d, d));
+
+            // Special-level badge (Hard, Boss, ...), under the gem pill.
+            _tagPill = UIFactory.Rect("TagPill", Root);
+            UIFactory.Place(_tagPill, new Vector2(1f, 1f), new Vector2(-36f, -258f), new Vector2(240f, 64f), new Vector2(1f, 1f));
+            _tagBg = UIFactory.Image(_tagPill, "Bg", TextureFactory.RoundedRect, Color.white, true);
+            UIFactory.Stretch(_tagBg.rectTransform);
+            _tagText = UIFactory.Text(_tagPill, "", 30f, Color.white);
+            UIFactory.Stretch(_tagText.rectTransform, 10, 10, 4, 4);
+
+            // Win streak, under the shop button.
+            _streak = UIFactory.Text(Root, "", 28f, UITheme.Gold);
+            _streak.outlineWidth = 0.25f;
+            _streak.outlineColor = UITheme.Outline;
+            UIFactory.Place(_streak.rectTransform, new Vector2(0f, 1f), new Vector2(110f, -320f), new Vector2(200f, 50f));
+
+            // Time Attack clock (replaces the hearts row).
+            _timer = UIFactory.Heading(Root, "", 84f, Color.white);
+            UIFactory.Place(_timer.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -240f), new Vector2(400f, 100f));
+
+            // Take back the heart lost on a wrong tap (shows for a few seconds after a mistake).
+            _buyBack = UIFactory.Button(Root, $"TAKE BACK HEART  {ShopManager.BuyBackPrice}", UITheme.Orange, new Vector2(560f, 96f), () => { Game.BuyBackHeart(); _buyBackUntil = 0f; Refresh(); }, "heart", 34f);
+            UIFactory.Place(_buyBack.Rect, new Vector2(0.5f, 1f), new Vector2(0f, -420f), new Vector2(560f, 96f));
+            Image coin = UIFactory.Image(_buyBack.Rect, "Coin", TextureFactory.CoinSprite, Color.white);
+            UIFactory.Place(coin.rectTransform, new Vector2(1f, 0.5f), new Vector2(-46f, 2f), new Vector2(50f, 50f));
+            _buyBack.gameObject.SetActive(false);
+        }
+
+        /// <summary>After a wrong tap: offer to buy the heart back for a few seconds.</summary>
+        public void OfferBuyBack()
+        {
+            _buyBackUntil = Time.unscaledTime + 4f;
+            Refresh();
         }
 
         /// <summary>Gem counter pill (same look as the coin pill).</summary>
@@ -139,10 +187,22 @@ namespace ArrowQuest.UI
         {
             SnakeBoard b = Game.Puzzle != null ? Game.Puzzle.Board : null;
             if (b == null || _title == null) return;
-            if (Game.IsDailyChallenge)
+            bool ta = Game.IsTimeAttack && Game.TimeAttack != null;
+            if (Game.IsTimeAttack)
+            {
+                _title.text = "TIME ATTACK";
+                _subtitle.text = "Beat the clock!";
+            }
+            else if (Game.IsWeekly)
+            {
+                _title.text = "WEEKLY " + (Game.WeeklyIndex + 1) + "/5";
+                _subtitle.text = "Weekly Event";
+            }
+            else if (Game.IsDailyChallenge)
             {
                 _title.text = "DAILY";
-                _subtitle.text = "Daily Challenge";
+                int streak = Game.DailyChallenge.CurrentStreak;
+                _subtitle.text = streak > 0 ? $"Daily Challenge  •  {streak} day streak" : "Daily Challenge";
             }
             else
             {
@@ -150,6 +210,28 @@ namespace ArrowQuest.UI
                 string area = Game.AreaTheme(LevelCatalog.AreaOf(b.Level.Level)).Title;
                 _subtitle.text = area;
             }
+            LevelTag tag = Game.CurrentTag;
+            _tagPill.gameObject.SetActive(tag != LevelTag.None && !ta);
+            if (tag != LevelTag.None)
+            {
+                Color tc = Gameplay.PuzzleManager.Hex(LevelTags.Color(tag));
+                _tagBg.color = tag == LevelTag.SuperExtreme ? new Color(0.08f, 0.08f, 0.1f, 0.95f) : tc;
+                _tagText.color = tag == LevelTag.SuperExtreme ? tc : Color.white;
+                _tagText.text = LevelTags.Name(tag).ToUpperInvariant();
+            }
+            int ws = Game.Data.WinStreak;
+            _streak.text = !ta && Game.Mode == Core.GameManager.PlayMode.Level && ws >= 2 ? $"{ws} WINS IN A ROW" : "";
+            _heartRow.gameObject.SetActive(!ta);
+            _progressBar.gameObject.SetActive(!ta);
+            _timer.gameObject.SetActive(ta);
+            foreach (UIButton pb in new[] { _restart, _hint, _auto, _eraser, _wand, _rotate }) pb.gameObject.SetActive(!Game.IsTimeAttack);
+            if (ta)
+            {
+                _arrowsLeft.text = $"Score {Game.TimeAttack.Score}" + (Game.TimeAttack.Combo > 1 ? $"   x{Game.TimeAttack.Combo}" : "");
+                _buyBack.gameObject.SetActive(false);
+                return;
+            }
+
             int max = Mathf.Max(b.MaxHearts, b.Hearts);
             if (_hearts.Count != max) BuildHearts(max);
             for (int i = 0; i < _hearts.Count; i++)
@@ -163,12 +245,20 @@ namespace ArrowQuest.UI
             SetPowerBadge(_hint, PowerUp.Hint);
             SetPowerBadge(_auto, PowerUp.Auto);
             SetPowerBadge(_eraser, PowerUp.Eraser);
+            SetPowerBadge(_wand, PowerUp.Wand);
+            SetPowerBadge(_rotate, PowerUp.Rotate);
             _eraser.Background.color = b.EraserArmed ? new Color(1f, 1f, 0.6f) : Color.white;
+            _rotate.Background.color = Game.Puzzle.RotateArmed ? new Color(1f, 1f, 0.6f) : Color.white;
             bool playing = Game.Puzzle.InputEnabled && !b.Won && !b.Lost;
             _restart.SetInteractable(!_tutorialLock);
             _hint.SetInteractable(!_tutorialLock && playing);
             _auto.SetInteractable(!_tutorialLock && playing);
             _eraser.SetInteractable(!_tutorialLock && playing);
+            _wand.SetInteractable(!_tutorialLock && playing);
+            _rotate.SetInteractable(!_tutorialLock && playing);
+            bool offer = Time.unscaledTime < _buyBackUntil && b.CanBuyBack && playing && !_tutorialLock;
+            _buyBack.gameObject.SetActive(offer);
+            if (offer) _buyBack.SetInteractable(Game.Currency.CanAfford(ShopManager.BuyBackPrice));
             _shop.SetInteractable(!_tutorialLock);
             _pause.SetInteractable(!_tutorialLock);
         }
@@ -192,12 +282,20 @@ namespace ArrowQuest.UI
             float target = Game != null && Game.Puzzle != null ? Game.Puzzle.Progress : 0f;
             _progressShown = Mathf.MoveTowards(_progressShown, target, Time.unscaledDeltaTime * 1.8f);
             _progressFill.sizeDelta = new Vector2(Mathf.Max(20f, 470f * _progressShown), _progressFill.sizeDelta.y);
+            if (_buyBack != null && _buyBack.gameObject.activeSelf && Time.unscaledTime >= _buyBackUntil) _buyBack.gameObject.SetActive(false);
+            if (Game != null && Game.TimeAttack != null && _timer != null)
+            {
+                float left = Game.TimeAttack.TimeLeft;
+                _timer.text = $"{(int)left / 60}:{(int)left % 60:00}";
+                _timer.color = left < 10f && Mathf.Repeat(Time.unscaledTime * 2f, 1f) < 0.5f ? UITheme.Red : Color.white;
+            }
         }
 
         public override bool OnBack()
         {
             if (_tutorialLock) return true;
             if (Game.Puzzle.Board != null && Game.Puzzle.Board.EraserArmed) { Game.Puzzle.CancelEraser(); return true; }
+            if (Game.Puzzle.RotateArmed) { Game.Puzzle.CancelRotate(); return true; }
             Game.Pause();
             return true;
         }
