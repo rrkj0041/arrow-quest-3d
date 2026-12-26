@@ -408,7 +408,8 @@ namespace ArrowQuest.Core
                          : LevelCatalog.AreaOf(Progress.CurrentLevel);
                 if (def.Number > 0) CurrentStage = LevelCatalog.StageOf(def.Number);
                 Map.Hide();
-                ApplyWorldScenery(area);
+                SampleLook.PlainLevel = Mode == PlayMode.Level;
+                ApplyWorldScenery(area, SampleLook.IsSampleLevel(def.Number) && Mode == PlayMode.Level);
                 _s.Rig.SnapNext();
                 Puzzle.QuickMode = IsTimeAttack;
                 ApplyArrowLook();
@@ -750,23 +751,30 @@ namespace ArrowQuest.Core
         public void SaveNow() => _s.Save.SaveNow();
 
         // ------------------------------------------------------------------ Environment
-        private void ApplyAtmosphere(int area)
+        private const int SampleKey = 9000;
+
+        private WorldData ThemeOf(int area, bool sample) => sample ? SampleLook.ThemeFor(AreaTheme(area)) : AreaTheme(area);
+
+        private void ApplyAtmosphere(int area, bool sample = false)
         {
-            if (_atmosphereWorld == area) return;
-            _atmosphereWorld = area;
-            _s.Environment.ApplyAtmosphere(AreaTheme(area));
+            int key = sample ? SampleKey : area;
+            if (_atmosphereWorld == key) return;
+            _atmosphereWorld = key;
+            _s.Environment.ApplyAtmosphere(ThemeOf(area, sample));
         }
 
         /// <summary>Shows (building on first use) the gameplay-area scenery of an area. Keeps a few cached.</summary>
-        private void ApplyWorldScenery(int world)
+        private void ApplyWorldScenery(int world, bool sample = false)
         {
-            ApplyAtmosphere(world);
-            if (!_gameplayScenery.ContainsKey(world))
+            ApplyAtmosphere(world, sample);
+            _s.Environment.SetBackdrop(sample);
+            int key = sample ? SampleKey : world;
+            if (!_gameplayScenery.ContainsKey(key))
             {
                 if (_gameplayScenery.Count >= 3)
                 {
                     int drop = -1;
-                    foreach (int k in _gameplayScenery.Keys) if (k != world && (drop < 0 || Mathf.Abs(k - world) > Mathf.Abs(drop - world))) drop = k;
+                    foreach (int k in _gameplayScenery.Keys) if (k != key && (drop < 0 || Mathf.Abs(k - key) > Mathf.Abs(drop - key))) drop = k;
                     if (drop >= 0) { Destroy(_gameplayScenery[drop].gameObject); _gameplayScenery.Remove(drop); }
                 }
                 // Boards grow from 10 to 48 cells, so keep the largest board of this area (its last level)
@@ -797,9 +805,11 @@ namespace ArrowQuest.Core
                         return false;
                     }
                 };
-                _gameplayScenery[world] = _s.Environment.BuildScenery(transform, AreaTheme(world), area);
+                _gameplayScenery[key] = sample
+                    ? new GameObject("SampleScenery").transform // the painted backdrop replaces the 3D scenery
+                    : _s.Environment.BuildScenery(transform, ThemeOf(world, sample), area);
             }
-            foreach (KeyValuePair<int, Transform> kv in _gameplayScenery) kv.Value.gameObject.SetActive(kv.Key == world);
+            foreach (KeyValuePair<int, Transform> kv in _gameplayScenery) kv.Value.gameObject.SetActive(kv.Key == key);
         }
 
         // ------------------------------------------------------------------ Back button

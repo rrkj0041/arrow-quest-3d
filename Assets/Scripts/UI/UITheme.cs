@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace ArrowQuest.UI
 {
@@ -13,9 +13,9 @@ namespace ArrowQuest.UI
         public static readonly Color Dim = new Color(0.02f, 0.06f, 0.18f, 0.66f);
 
         // Panels (frosty blue glossy card)
-        public static readonly Color PanelTop = new Color(0.55f, 0.80f, 1.00f);
-        public static readonly Color PanelBottom = new Color(0.22f, 0.46f, 0.92f);
-        public static readonly Color PanelBorder = new Color(0.90f, 0.97f, 1.00f);
+        public static Color PanelTop => Visuals.SampleLook.Enabled ? new Color(0.50f, 0.36f, 0.95f) : new Color(0.55f, 0.80f, 1.00f);
+        public static Color PanelBottom => Visuals.SampleLook.Enabled ? new Color(0.18f, 0.12f, 0.58f) : new Color(0.22f, 0.46f, 0.92f);
+        public static Color PanelBorder => Visuals.SampleLook.Enabled ? new Color(0.62f, 0.95f, 1.00f) : new Color(0.90f, 0.97f, 1.00f);
         public static readonly Color PanelDark = new Color(0.06f, 0.16f, 0.40f, 0.88f);
         public static readonly Color Ribbon = new Color(1.00f, 0.55f, 0.15f);
 
@@ -51,3 +51,4 @@ namespace ArrowQuest.UI
         public static Color Lighten(Color c, float k) => Color.Lerp(c, Color.white, k);
     }
 }
+

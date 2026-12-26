@@ -33,6 +33,29 @@ namespace ArrowQuest.EditorTools
                 ApplySigningFromEnvironment();
             });
 
+        /// <summary>Test APK of the sample look under its own package id and name, so the installed Slinqo and its progress stay untouched.</summary>
+        [MenuItem("Arrow Quest/Build/Android APK (Slinqo Sample)", priority = 24)]
+        public static void BuildAndroidSampleApk()
+        {
+            string oldName = PlayerSettings.productName;
+            string oldId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            try
+            {
+                PlayerSettings.productName = "Slinqo Sample";
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slinqo.game.sample");
+                Build(BuildTarget.Android, "Builds/Android/SlinqoSample.apk", () =>
+                {
+                    EditorUserBuildSettings.buildAppBundle = false;
+                    ApplySigningFromEnvironment();
+                });
+            }
+            finally
+            {
+                PlayerSettings.productName = oldName;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldId);
+            }
+        }
+
         [MenuItem("Arrow Quest/Build/Android App Bundle (AAB, release)", priority = 22)]
         public static void BuildAndroidAab() =>
             Build(BuildTarget.Android, "Builds/Android/ArrowQuest3D.aab", () =>

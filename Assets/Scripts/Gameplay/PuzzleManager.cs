@@ -134,6 +134,7 @@ namespace ArrowQuest.Gameplay
         {
             Clear();
             Level = level;
+            _sample = SampleLook.IsSampleLevel(level != null ? level.Number : 0) && SampleLook.PlainLevel;
             _bonusHearts = bonusHearts;
             Board = new SnakeBoard(snake, bonusHearts);
             FreeHints = snake.Config.Hints;
@@ -152,11 +153,26 @@ namespace ArrowQuest.Gameplay
             StateChanged?.Invoke();
         }
 
+        private bool _sample;
+        private Material[] _glowMats;
+        private Material _shineMat;
+
         private void MakePalette(ArrowThemeDef palette)
         {
-            uint[] colors = Colorblind ? ColorblindPalette : palette.Colors;
+            uint[] colors = Colorblind ? ColorblindPalette : (_sample ? SampleLook.Neon : palette.Colors);
             _arrowMats = new Material[colors.Length];
-            for (int i = 0; i < _arrowMats.Length; i++) _arrowMats[i] = _materials.Lit(Hex(colors[i]), 0.05f, 0.65f, "snake");
+            _glowMats = _sample ? new Material[colors.Length] : null;
+            for (int i = 0; i < _arrowMats.Length; i++)
+            {
+                Color c = Hex(colors[i]);
+                if (_sample)
+                {
+                    _arrowMats[i] = _materials.Unlit(c, "neon");
+                    _glowMats[i] = _materials.Transparent(new Color(c.r, c.g, c.b, 0.26f), null, "neonglow");
+                }
+                else _arrowMats[i] = _materials.Lit(c, 0.05f, 0.65f, "snake");
+            }
+            if (_sample) _shineMat = _materials.Transparent(new Color(1f, 1f, 1f, 0.6f), null, "neonshine");
         }
 
         /// <summary>Recolours the arrows on the board (theme picked in the shop).</summary>
@@ -178,6 +194,7 @@ namespace ArrowQuest.Gameplay
             var st = new SnakeArrowView.Style { Head = Skin.Head, Thickness = Skin.Thickness, Ribbon = Skin.Ribbon };
             // Colourblind: every colour also gets its own head shape.
             if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
+            if (_sample && !Skin.Ribbon) { st.GlowMat = _glowMats[id % _glowMats.Length]; st.ShineMat = _shineMat; }
             return st;
         }
 
@@ -212,11 +229,22 @@ namespace ArrowQuest.Gameplay
         {
             int n = Board.N;
             float w = n + 1.2f;
-            Part("Slab", ProceduralMeshes.RoundedBoard(w, w, 0.6f, 0.6f), _materials.Lit(t.BoardTop, 0f, 0.5f, "boardtop"), Vector3.zero, true);
-            Part("Base", ProceduralMeshes.RoundedBoard(w + 0.6f, w + 0.6f, 0.8f, 0.4f), _materials.Lit(t.BoardSide, 0f, 0.3f, "boardside"), new Vector3(0f, -0.35f, 0f), true);
+            if (_sample)
+            {
+                // Deep indigo slab with a glowing cyan rim.
+                Part("RimGlow", ProceduralMeshes.RoundedBoard(w + 1.5f, w + 1.5f, 0.9f, 0.1f), _materials.Transparent(new Color(0.25f, 0.85f, 1f, 0.30f), null, "boardrimglow"), new Vector3(0f, -0.2f, 0f), false);
+                Part("Rim", ProceduralMeshes.RoundedBoard(w + 0.34f, w + 0.34f, 0.65f, 0.5f), _materials.Unlit(SampleLook.BoardRim, "boardrim"), new Vector3(0f, -0.05f, 0f), false);
+                Part("Slab", ProceduralMeshes.RoundedBoard(w, w, 0.6f, 0.6f), _materials.Lit(SampleLook.BoardTop, 0f, 0.7f, "sboardtop"), Vector3.zero, true);
+                Part("Base", ProceduralMeshes.RoundedBoard(w + 0.6f, w + 0.6f, 0.8f, 0.4f), _materials.Lit(SampleLook.BoardSide, 0f, 0.5f, "sboardside"), new Vector3(0f, -0.35f, 0f), true);
+            }
+            else
+            {
+                Part("Slab", ProceduralMeshes.RoundedBoard(w, w, 0.6f, 0.6f), _materials.Lit(t.BoardTop, 0f, 0.5f, "boardtop"), Vector3.zero, true);
+                Part("Base", ProceduralMeshes.RoundedBoard(w + 0.6f, w + 0.6f, 0.8f, 0.4f), _materials.Lit(t.BoardSide, 0f, 0.3f, "boardside"), new Vector3(0f, -0.35f, 0f), true);
+            }
 
             // Picture-shaped dot grid (the "pegs") drawn into one texture.
-            Texture2D pegs = PegTexture(Board.Level, t);
+            Texture2D pegs = PegTexture(Board.Level, t, _sample);
             _owned.Add(pegs);
             var pegMat = new Material(_materials.Transparent(Color.white, null, "pegbase")) { mainTexture = pegs };
             _owned.Add(pegMat);
@@ -251,7 +279,7 @@ namespace ArrowQuest.Gameplay
         }
 
         /// <summary>Soft tinted cells and a peg dot per board dot; transparent outside the picture.</summary>
-        private static Texture2D PegTexture(SnakeLevel lv, WorldData t)
+        private static Texture2D PegTexture(SnakeLevel lv, WorldData t, bool sample)
         {
             int n = lv.N, px = Mathf.Clamp(1024 / n, 20, 64), size = n * px;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
@@ -259,6 +287,7 @@ namespace ArrowQuest.Gameplay
             Color cell = Color.Lerp(t.CellDark, Color.white, 0.35f);
             Color dot = Color.Lerp(t.BoardSide, Color.black, 0.35f); dot.a = 0.55f;
             float rDot = px * 0.065f;
+            if (sample) { cell = SampleLook.Cell; dot = SampleLook.Dot; dot.a = 0.95f; rDot = px * 0.085f; }
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
                 {
@@ -270,7 +299,7 @@ namespace ArrowQuest.Gameplay
                         {
                             float dx = x + 0.5f - px * 0.5f, dy = y + 0.5f - px * 0.5f;
                             float d = Mathf.Sqrt(dx * dx + dy * dy);
-                            Color col = cell; col.a = 0.32f;
+                            Color col = cell; col.a = sample ? 0.5f : 0.32f;
                             if (d < rDot + 1f) col = Color.Lerp(dot, col, Mathf.Clamp01(d - rDot));
                             cols[(oy + y) * size + ox + x] = col;
                         }

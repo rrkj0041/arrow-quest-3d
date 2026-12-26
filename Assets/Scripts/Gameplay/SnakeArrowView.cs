@@ -26,6 +26,10 @@ namespace ArrowQuest.Gameplay
         private Transform _head;
         private MeshRenderer _headRenderer;
         private Material _normal, _highlight;
+        private Mesh _glowMesh, _shineMesh;
+        private MeshRenderer _glowRenderer, _shineRenderer, _headGlowRenderer;
+        private Transform _headGlow;
+        private bool _fancy;
         private float _offset;
 
         public int Id { get; private set; }
@@ -52,6 +56,8 @@ namespace ArrowQuest.Gameplay
             public int Head;
             public float Thickness;
             public bool Ribbon;
+            /// <summary>Sample look: soft glow halo and white shine stripe (null = classic arrow).</summary>
+            public Material GlowMat, ShineMat;
             public static Style Default => new Style { Head = 0, Thickness = 1f };
         }
 
@@ -117,6 +123,7 @@ namespace ArrowQuest.Gameplay
                 _head = h.transform;
             }
             _head.GetComponent<MeshFilter>().sharedMesh = HeadMesh(style.Head);
+            SetupFancy(style);
             SetHighlight(false);
             SetOffset(0f);
         }
@@ -128,6 +135,7 @@ namespace ArrowQuest.Gameplay
             Material use = m != null ? m : _normal;
             _renderer.sharedMaterial = use;
             _headRenderer.sharedMaterial = use;
+            if (_fancy) { _glowRenderer.enabled = m == null; _headGlowRenderer.enabled = m == null; }
         }
 
         public void SetMaterial(Material m)
@@ -141,6 +149,7 @@ namespace ArrowQuest.Gameplay
             Material m = on ? _highlight : (_tint != null ? _tint : _normal);
             _renderer.sharedMaterial = m;
             _headRenderer.sharedMaterial = m;
+            if (_fancy) { bool g = !on && _tint == null; _glowRenderer.enabled = g; _headGlowRenderer.enabled = g; }
         }
 
         public float Offset => _offset;
@@ -154,7 +163,13 @@ namespace ArrowQuest.Gameplay
             for (int i = 0; i < _path.Count; i++) if (_cum[i] > a + 0.001f && _cum[i] < b - 0.001f) pts.Add(_path[i]);
             Vector3 end = Sample(b, out Vector3 tangent);
             pts.Add(end);
-            BuildTube(pts);
+            BuildTube(pts, _mesh, _radius, _flat, 0f);
+            if (_fancy)
+            {
+                BuildTube(pts, _glowMesh, _radius * 2.7f, 0.5f, -0.01f);
+                BuildTube(pts, _shineMesh, _radius * 0.3f, 1f, _radius * _flat * 0.78f);
+                _headGlow.localPosition = end;
+            }
             _head.localPosition = end;
             _head.localRotation = Quaternion.LookRotation(tangent, Vector3.up);
         }
@@ -182,7 +197,7 @@ namespace ArrowQuest.Gameplay
         private readonly List<Vector3> _nrm = new List<Vector3>();
         private readonly List<int> _tri = new List<int>();
 
-        private void BuildTube(List<Vector3> pts)
+        private void BuildTube(List<Vector3> pts, Mesh mesh, float radius, float flat, float lift)
         {
             _v.Clear(); _nrm.Clear(); _tri.Clear();
             int rings = pts.Count;
@@ -201,7 +216,7 @@ namespace ArrowQuest.Gameplay
                     float ang = s / (float)Sides * Mathf.PI * 2f;
                     Vector3 n = side * Mathf.Cos(ang) + up * Mathf.Sin(ang);
                     // Slightly flattened tube reads better from the top-down camera.
-                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * _radius) + up * (Mathf.Sin(ang) * _radius * _flat));
+                    _v.Add(pts[i] + side * (Mathf.Cos(ang) * radius) + up * (Mathf.Sin(ang) * radius * flat + lift));
                     _nrm.Add(n);
                 }
             }
@@ -215,14 +230,51 @@ namespace ArrowQuest.Gameplay
             // Tail cap.
             int centre = _v.Count;
             Vector3 back = (pts[0] - pts[1]).normalized;
-            _v.Add(pts[0] + back * _radius * 0.6f); _nrm.Add(back);
+            _v.Add(pts[0] + back * radius * 0.6f + Vector3.up * lift); _nrm.Add(back);
             for (int s = 0; s < Sides; s++) { _tri.Add(centre); _tri.Add(s); _tri.Add((s + 1) % Sides); }
 
-            _mesh.Clear();
-            _mesh.SetVertices(_v);
-            _mesh.SetNormals(_nrm);
-            _mesh.SetTriangles(_tri, 0);
-            _mesh.RecalculateBounds();
+            mesh.Clear();
+            mesh.SetVertices(_v);
+            mesh.SetNormals(_nrm);
+            mesh.SetTriangles(_tri, 0);
+            mesh.RecalculateBounds();
+        }
+
+        private void SetupFancy(Style style)
+        {
+            _fancy = style.GlowMat != null && style.ShineMat != null;
+            if (_glowRenderer == null && _fancy)
+            {
+                _glowMesh = new Mesh { name = "SnakeGlow" }; _glowMesh.MarkDynamic();
+                _shineMesh = new Mesh { name = "SnakeShine" }; _shineMesh.MarkDynamic();
+                _glowRenderer = Child("Glow", _glowMesh);
+                _shineRenderer = Child("Shine", _shineMesh);
+                var hg = new GameObject("HeadGlow");
+                hg.transform.SetParent(transform, false);
+                hg.AddComponent<MeshFilter>().sharedMesh = HeadMesh(1);
+                _headGlow = hg.transform;
+                _headGlowRenderer = hg.AddComponent<MeshRenderer>();
+                _headGlowRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                _headGlowRenderer.receiveShadows = false;
+            }
+            if (_glowRenderer == null) return;
+            _glowRenderer.enabled = _shineRenderer.enabled = _headGlowRenderer.enabled = _fancy;
+            if (!_fancy) return;
+            _glowRenderer.sharedMaterial = style.GlowMat;
+            _headGlowRenderer.sharedMaterial = style.GlowMat;
+            _shineRenderer.sharedMaterial = style.ShineMat;
+            _headGlow.localScale = Vector3.one * 1.7f;
+        }
+
+        private MeshRenderer Child(string name, Mesh m)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return r;
         }
 
         private static readonly Mesh[] _heads = new Mesh[6];
@@ -318,6 +370,8 @@ namespace ArrowQuest.Gameplay
         private void OnDestroy()
         {
             if (_mesh != null) Destroy(_mesh);
+            if (_glowMesh != null) Destroy(_glowMesh);
+            if (_shineMesh != null) Destroy(_shineMesh);
         }
     }
 }
