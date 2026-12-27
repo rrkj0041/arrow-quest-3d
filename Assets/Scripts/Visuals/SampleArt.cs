@@ -33,6 +33,14 @@ namespace ArrowQuest.Visuals
         public static Texture2D Backdrop()
         {
             if (_backdrop != null) return _backdrop;
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int a = 0; a < args.Length - 1; a++)
+                if (args[a] == "-backdropImage" && System.IO.File.Exists(args[a + 1]))
+                {
+                    _backdrop = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, name = "BackdropImage" };
+                    ImageConversion.LoadImage(_backdrop, System.IO.File.ReadAllBytes(args[a + 1]), false);
+                    return _backdrop;
+                }
             const int W = 540, H = 1080;
             float aspect = W / (float)H;
             var px = new Color32[W * H];
