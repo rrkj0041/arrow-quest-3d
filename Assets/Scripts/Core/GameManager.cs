@@ -243,7 +243,10 @@ namespace ArrowQuest.Core
             PlayLevel(level);
         }
 
-        private void PlayLevel(int level)
+        /// <summary>Sample app only: jump straight to the dense level 845 (45x45, 103 arrows).</summary>
+        public void PlayDenseSample() => PlayLevel(845);
+
+        public void PlayLevel(int level)
         {
             EndTimeAttack(false);
             Mode = PlayMode.Level;

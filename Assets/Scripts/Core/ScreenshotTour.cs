@@ -84,8 +84,74 @@ namespace ArrowQuest.Core
             return 0;
         }
 
+        private static bool HasArg(string name)
+        {
+            foreach (string a in Environment.GetCommandLineArgs()) if (a == name) return true;
+            return false;
+        }
+
+        /// <summary>Quick frame without the 0.9 s settle, for catching animations.</summary>
+        private IEnumerator Frame(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture(_superSize);
+            File.WriteAllBytes(Path.Combine(_dir, $"{++_index:000}_{name}.png"), tex.EncodeToPNG());
+            Destroy(tex);
+        }
+
+        private IEnumerator Burst(string name, int count, float gap)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                yield return Frame(name + "_" + i);
+                yield return new WaitForSecondsRealtime(gap);
+            }
+        }
+
+        /// <summary>-feelTour: plays level 30 with a wrong tap, a chain release and the Bravo cheer, capturing quick frames.</summary>
+        private IEnumerator RunFeel(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.PlayLevel(30);
+            yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 15f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            bool cheer = false;
+            g.Puzzle.Cheer += t => cheer = true;
+            g.Puzzle.TapFilter = null;
+            var b = g.Puzzle.Board;
+            int blocked = FirstBlocked(b);
+            yield return Frame("0_before");
+            if (blocked > 0)
+            {
+                g.Puzzle.TapArrow(blocked);
+                yield return Burst("wrong", 7, 0.07f);
+            }
+            int guard = 0;
+            bool shotTrail = false;
+            while (g.Puzzle.Board != null && !g.Puzzle.Board.Won && g.State.Current == GameState.Playing && guard++ < 120)
+            {
+                var free = g.Puzzle.Board.FreeIds();
+                int pick = 0;
+                foreach (int id in free) if (id != blocked) { pick = id; break; }
+                if (pick == 0) { yield return new WaitForSecondsRealtime(0.4f); continue; }
+                cheer = false;
+                g.Puzzle.TapArrow(pick);
+                if (!shotTrail) { shotTrail = true; yield return Burst("exit", 8, 0.05f); }
+                yield return new WaitForSecondsRealtime(0.12f);
+                if (cheer) yield return Burst("cheer", 6, 0.12f);
+                if (blocked > 0 && g.Puzzle.Board.IsFree(blocked)) { yield return Burst("release", 10, 0.1f); blocked = -1; }
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Burst("end", 2, 0.5f);
+            Application.Quit();
+        }
+
         private IEnumerator Run(GameManager g)
         {
+            if (HasArg("-feelTour")) { yield return RunFeel(g); yield break; }
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("splash");
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);

@@ -41,6 +41,11 @@ namespace ArrowQuest.Visuals
                     ImageConversion.LoadImage(_backdrop, System.IO.File.ReadAllBytes(args[a + 1]), false);
                     return _backdrop;
                 }
+            if (SampleLook.BoardMode == 1)
+            {
+                Texture2D blue = Resources.Load<Texture2D>("ArrowQuest/blue_backdrop");
+                if (blue != null) { _backdrop = blue; return _backdrop; }
+            }
             const int W = 540, H = 1080;
             float aspect = W / (float)H;
             var px = new Color32[W * H];

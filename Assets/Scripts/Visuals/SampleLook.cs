@@ -15,6 +15,13 @@ namespace ArrowQuest.Visuals
     {
         public const int LastSampleLevel = 3;
 
+        /// <summary>True only in the separate "Slinqo Sample" app (scripting define SLINQO_SAMPLE).</summary>
+#if SLINQO_SAMPLE
+        public const bool IsSampleBuild = true;
+#else
+        public const bool IsSampleBuild = false;
+#endif
+
         /// <summary>True while a normal numbered level is loading (not daily, weekly or Time Attack boards).</summary>
         public static bool PlainLevel;
 
@@ -51,7 +58,7 @@ namespace ArrowQuest.Visuals
             {
                 if (_bm < 0)
                 {
-                    _bm = 0;
+                    _bm = IsSampleBuild ? 1 : 0; // the "Slinqo Sample" app always uses the open blue look
                     string[] a = Environment.GetCommandLineArgs();
                     for (int i = 0; i < a.Length - 1; i++)
                         if (a[i] == "-boardMode") _bm = a[i + 1] == "clear" ? 1 : a[i + 1] == "glass" ? 2 : 0;

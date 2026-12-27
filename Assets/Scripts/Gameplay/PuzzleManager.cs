@@ -678,7 +678,7 @@ namespace ArrowQuest.Gameplay
         {
             float len = (Board != null ? Board.N : 20) + 4f;
             float y = SnakeArrowView.Height + 0.05f;
-            LineRenderer lr = NewFlatLine("ExitTrail", 2, 0.12f, false);
+            LineRenderer lr = NewFlatLine("ExitTrail", 2, 0.16f, false);
             lr.SetPosition(0, new Vector3(head.x, head.z, -y));
             lr.SetPosition(1, new Vector3(head.x + dir.x * len, head.z + dir.z * len, -y));
             Color tail = Color.Lerp(Color.white, tint, 0.25f);
@@ -687,7 +687,7 @@ namespace ArrowQuest.Gameplay
             while (t < 1f && lr != null)
             {
                 t += Time.unscaledDeltaTime / life;
-                lr.widthMultiplier = Mathf.Lerp(0.12f, 0.02f, t);
+                lr.widthMultiplier = Mathf.Lerp(0.16f, 0.02f, t);
                 SetLineColor(lr, new Color(tail.r, tail.g, tail.b, 0.9f * (1f - t)));
                 yield return null;
             }

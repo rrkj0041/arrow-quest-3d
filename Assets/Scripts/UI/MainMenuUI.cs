@@ -45,6 +45,11 @@ namespace ArrowQuest.UI
 
             _play = UIFactory.Button(Root, "PLAY", UITheme.Green, new Vector2(640f, 180f), () => Game.StartLevel(1), "play", 78f);
             UIFactory.Place(_play.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
+            if (Visuals.SampleLook.IsSampleBuild)
+            {
+                UIButton dense = UIFactory.Button(Root, "DENSE LEVEL 845", UITheme.Purple, new Vector2(560f, 120f), () => Game.PlayDenseSample(), "play", 46f);
+                UIFactory.Place(dense.Rect, new Vector2(0.5f, 0.55f), Vector2.zero, new Vector2(560f, 120f));
+            }
             _continue = UIFactory.Button(Root, "CONTINUE", UITheme.Green, new Vector2(640f, 180f), () => Game.Continue(), "play", 70f);
             UIFactory.Place(_continue.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
 

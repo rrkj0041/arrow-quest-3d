@@ -22,6 +22,7 @@ namespace ArrowQuest.EditorTools
     public static class BuildScript
     {
         private static bool _sampleBuild;
+        private static string[] _oldDefs;
 
         [MenuItem("Arrow Quest/Build/WebGL", priority = 20)]
         public static void BuildWebGL() =>
@@ -46,6 +47,11 @@ namespace ArrowQuest.EditorTools
             {
                 PlayerSettings.productName = "Slinqo Sample";
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slinqo.game.sample");
+                PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android, out string[] oldDefs);
+                var withSample = new System.Collections.Generic.List<string>(oldDefs);
+                if (!withSample.Contains("SLINQO_SAMPLE")) withSample.Add("SLINQO_SAMPLE");
+                PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, withSample.ToArray());
+                _oldDefs = oldDefs;
                 Build(BuildTarget.Android, "Builds/Android/SlinqoSample.apk", () =>
                 {
                     EditorUserBuildSettings.buildAppBundle = false;
@@ -54,6 +60,8 @@ namespace ArrowQuest.EditorTools
             }
             finally
             {
+                if (_oldDefs != null) PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, _oldDefs);
+                _oldDefs = null;
                 _sampleBuild = false;
                 PlayerSettings.productName = oldName;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldId);
