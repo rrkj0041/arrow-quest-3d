@@ -44,7 +44,27 @@ namespace ArrowQuest.Visuals
             }
         }
 
-        public static bool IsSampleLevel(int level) => Enabled && level >= 1 && level <= LastSampleLevel;
+        /// <summary>0 = solid board, 1 = clear (no panel), 2 = light glass panel. Set with -boardMode clear|glass.</summary>
+        public static int BoardMode
+        {
+            get
+            {
+                if (_bm < 0)
+                {
+                    _bm = 0;
+                    string[] a = Environment.GetCommandLineArgs();
+                    for (int i = 0; i < a.Length - 1; i++)
+                        if (a[i] == "-boardMode") _bm = a[i + 1] == "clear" ? 1 : a[i + 1] == "glass" ? 2 : 0;
+                }
+                return _bm;
+            }
+        }
+        private static int _bm = -1;
+        /// <summary>Open-board look with the simple cream HUD (small pills, three boosters).</summary>
+        public static bool Simple => Enabled && BoardMode == 1;
+        public static float CellAlpha => BoardMode == 1 ? 0.30f : BoardMode == 2 ? 0.55f : 1f;
+
+        public static bool IsSampleLevel(int level) => Enabled && level >= 1 && (BoardMode != 0 || level <= LastSampleLevel);
 
         // Deep board
         public static readonly Color BoardTop = new Color(0.13f, 0.10f, 0.40f);
@@ -54,9 +74,15 @@ namespace ArrowQuest.Visuals
         public static readonly Color Dot = new Color(0.45f, 0.85f, 1f);
 
         /// <summary>Glowing arrow colours (bright and saturated so they pop on the deep board).</summary>
-        public static readonly uint[] Neon =
+        public static uint[] Neon => BoardMode == 1 ? CoolNeon : NeonWarm;
+        private static readonly uint[] NeonWarm =
         {
             0x00E5FF, 0xFF3DCB, 0xB6FF3D, 0xFFD21F, 0xFF7A1A, 0x6C8CFF, 0x2BFFB0, 0xFF5577
+        };
+        /// <summary>Open-board palette: cool light blues with a few warm accents, readable on a deep blue backdrop.</summary>
+        private static readonly uint[] CoolNeon =
+        {
+            0xCFF3FF, 0x7FD0FF, 0x6FF0E0, 0xFFE27A, 0xFF8F7A, 0xC9A8FF, 0x9DFFB5, 0xFFA3D1
         };
 
         private static Texture2D _backdrop;

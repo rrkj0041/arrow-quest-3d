@@ -209,14 +209,16 @@ namespace ArrowQuest.UI
         {
             if (!Visuals.SampleLook.Enabled || bg == null) return;
             Transform parent = bg.transform.parent;
-            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, new Color(0.62f, 0.92f, 1f, 0.95f), true);
+            bool simple = Visuals.SampleLook.Simple;
+            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, simple ? new Color(0.36f, 0.62f, 0.98f, 1f) : new Color(0.62f, 0.92f, 1f, 0.95f), true);
             border.transform.SetSiblingIndex(bg.transform.GetSiblingIndex());
             RectTransform br = border.rectTransform, r = bg.rectTransform;
             br.anchorMin = r.anchorMin; br.anchorMax = r.anchorMax; br.pivot = r.pivot;
             br.anchoredPosition = r.anchoredPosition; br.sizeDelta = r.sizeDelta + new Vector2(8f, 8f);
             if (r.anchorMin != r.anchorMax) { br.offsetMin = r.offsetMin - new Vector2(4f, 4f); br.offsetMax = r.offsetMax + new Vector2(4f, 4f); }
             bg.color = Color.white;
-            if (bg.GetComponent<UIGradient>() == null) bg.gameObject.AddComponent<UIGradient>().Set(new Color(0.40f, 0.30f, 0.86f), new Color(0.13f, 0.09f, 0.45f));
+            if (simple) { var sg = bg.GetComponent<UIGradient>() ?? bg.gameObject.AddComponent<UIGradient>(); sg.Set(new Color(1f, 0.97f, 0.88f), new Color(0.95f, 0.84f, 0.62f)); }
+            else if (bg.GetComponent<UIGradient>() == null) bg.gameObject.AddComponent<UIGradient>().Set(new Color(0.40f, 0.30f, 0.86f), new Color(0.13f, 0.09f, 0.45f));
             Image shine = Image(bg.transform, "Shine", TextureFactory.RoundedRect, new Color(1f, 1f, 1f, 0.20f), true);
             RectTransform sr = shine.rectTransform;
             sr.anchorMin = new Vector2(0f, 0.5f); sr.anchorMax = new Vector2(1f, 1f);
@@ -332,7 +334,7 @@ namespace ArrowQuest.UI
             Gloss(bg);
             Image coin = Image(rt, "Coin", TextureFactory.CoinSprite, Color.white);
             Place(coin.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 0f), new Vector2(104f, 104f));
-            TextMeshProUGUI label = Text(rt, "0", UITheme.FontBody, Color.white, TextAlignmentOptions.Right);
+            TextMeshProUGUI label = Text(rt, "0", UITheme.FontBody, UITheme.PlateText, TextAlignmentOptions.Right);
             Stretch(label.rectTransform, 100f, 30f, 6f, 6f);
             var counter = rt.gameObject.AddComponent<CoinCounter>();
             counter.Label = label;

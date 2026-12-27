@@ -236,7 +236,7 @@ namespace ArrowQuest.Visuals
                         float dotA = 1f - S(px * 0.055f, px * 0.09f, dd);
                         c = Color.Lerp(c, new Color(0.70f, 0.95f, 1f), dotA);
                     }
-                    cols[(oy + y) * size + ox + x] = new Color32((byte)(c.r * 255), (byte)(c.g * 255), (byte)(c.b * 255), (byte)(a * 235f));
+                    cols[(oy + y) * size + ox + x] = new Color32((byte)(c.r * 255), (byte)(c.g * 255), (byte)(c.b * 255), (byte)(a * 235f * SampleLook.CellAlpha));
                 }
         }
     }

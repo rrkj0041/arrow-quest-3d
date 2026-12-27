@@ -26,8 +26,8 @@ namespace ArrowQuest.Gameplay
         private Transform _head;
         private MeshRenderer _headRenderer;
         private Material _normal, _highlight;
-        private Mesh _glowMesh, _shineMesh;
-        private MeshRenderer _glowRenderer, _shineRenderer, _headGlowRenderer;
+        private Mesh _glowMesh, _shineMesh, _outMesh;
+        private MeshRenderer _glowRenderer, _shineRenderer, _headGlowRenderer, _outRenderer;
         private Transform _headGlow;
         private bool _fancy;
         private float _offset;
@@ -57,7 +57,7 @@ namespace ArrowQuest.Gameplay
             public float Thickness;
             public bool Ribbon;
             /// <summary>Sample look: soft glow halo and white shine stripe (null = classic arrow).</summary>
-            public Material GlowMat, ShineMat, HeadGlowMat;
+            public Material GlowMat, ShineMat, HeadGlowMat, OutlineMat;
             public static Style Default => new Style { Head = 0, Thickness = 1f };
         }
 
@@ -149,7 +149,7 @@ namespace ArrowQuest.Gameplay
             Material m = on ? _highlight : (_tint != null ? _tint : _normal);
             _renderer.sharedMaterial = m;
             _headRenderer.sharedMaterial = m;
-            if (_fancy) { bool g = !on && _tint == null; _glowRenderer.enabled = g; _headGlowRenderer.enabled = g; }
+            if (_fancy) { bool g = !on && _tint == null; _glowRenderer.enabled = g; _headGlowRenderer.enabled = g; if (_outRenderer != null) _outRenderer.enabled = _tint == null; }
         }
 
         public float Offset => _offset;
@@ -167,6 +167,7 @@ namespace ArrowQuest.Gameplay
             if (_fancy)
             {
                 BuildRibbon(pts, _glowMesh, _radius * 4.6f, 0.002f);
+                if (_outRenderer != null) BuildTube(pts, _outMesh, _radius * 1.75f, _flat, -0.004f);
                 BuildTube(pts, _shineMesh, _radius * 0.3f, 1f, _radius * _flat * 0.78f);
                 _headGlow.localPosition = end;
             }
@@ -248,6 +249,7 @@ namespace ArrowQuest.Gameplay
                 _glowMesh = new Mesh { name = "SnakeGlow" }; _glowMesh.MarkDynamic();
                 _shineMesh = new Mesh { name = "SnakeShine" }; _shineMesh.MarkDynamic();
                 _glowRenderer = Child("Glow", _glowMesh);
+                if (style.OutlineMat != null) { _outMesh = new Mesh { name = "SnakeOutline" }; _outMesh.MarkDynamic(); _outRenderer = Child("Outline", _outMesh); }
                 _shineRenderer = Child("Shine", _shineMesh);
                 var hg = new GameObject("HeadGlow");
                 hg.transform.SetParent(transform, false);
@@ -261,6 +263,7 @@ namespace ArrowQuest.Gameplay
             _glowRenderer.enabled = _shineRenderer.enabled = _headGlowRenderer.enabled = _fancy;
             if (!_fancy) return;
             _glowRenderer.sharedMaterial = style.GlowMat;
+            if (_outRenderer != null) { _outRenderer.sharedMaterial = style.OutlineMat; _outRenderer.enabled = true; }
             _headGlowRenderer.sharedMaterial = style.HeadGlowMat != null ? style.HeadGlowMat : style.GlowMat;
             _shineRenderer.sharedMaterial = style.ShineMat;
             _headGlow.localScale = Vector3.one * 0.95f;

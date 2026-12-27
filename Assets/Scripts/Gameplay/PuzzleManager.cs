@@ -155,7 +155,7 @@ namespace ArrowQuest.Gameplay
 
         private bool _sample;
         private Material[] _glowMats, _headGlowMats;
-        private Material _shineMat;
+        private Material _shineMat, _outlineMat;
 
         private void MakePalette(ArrowThemeDef palette)
         {
@@ -174,6 +174,7 @@ namespace ArrowQuest.Gameplay
                 }
                 else _arrowMats[i] = _materials.Lit(c, 0.05f, 0.65f, "snake");
             }
+            if (_sample && SampleLook.BoardMode != 0) _outlineMat = _materials.Transparent(new Color(0.02f, 0.02f, 0.08f, 0.62f), null, "neonoutline");
             if (_sample) _shineMat = _materials.Transparent(new Color(1f, 1f, 1f, 0.6f), null, "neonshine");
         }
 
@@ -196,7 +197,7 @@ namespace ArrowQuest.Gameplay
             var st = new SnakeArrowView.Style { Head = Skin.Head, Thickness = Skin.Thickness, Ribbon = Skin.Ribbon };
             // Colourblind: every colour also gets its own head shape.
             if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
-            if (_sample && !Skin.Ribbon) { st.GlowMat = _glowMats[id % _glowMats.Length]; st.HeadGlowMat = _headGlowMats[id % _glowMats.Length]; st.ShineMat = _shineMat; }
+            if (_sample && !Skin.Ribbon) { st.GlowMat = _glowMats[id % _glowMats.Length]; st.HeadGlowMat = _headGlowMats[id % _glowMats.Length]; st.ShineMat = _shineMat; st.OutlineMat = _outlineMat; }
             return st;
         }
 
@@ -231,7 +232,14 @@ namespace ArrowQuest.Gameplay
         {
             int n = Board.N;
             float w = n + 1.2f;
-            if (_sample)
+            if (_sample && SampleLook.BoardMode != 0)
+            {
+                // Open board: the scenery shows through (clear = no panel, glass = light tinted panel).
+                bool glass = SampleLook.BoardMode == 2;
+                Part("Slab", ProceduralMeshes.RoundedBoard(w, w, 0.6f, 0.6f), _materials.Transparent(glass ? new Color(0.85f, 0.93f, 1f, 0.22f) : new Color(1f, 1f, 1f, 0f), null, glass ? "sglass" : "sclear"), Vector3.zero, true);
+                if (glass) Part("RimGlow", ProceduralMeshes.RoundedBoard(w + 0.5f, w + 0.5f, 0.9f, 0.1f), _materials.Transparent(new Color(0.8f, 0.95f, 1f, 0.20f), null, "sglassrim"), new Vector3(0f, -0.1f, 0f), false);
+            }
+            else if (_sample)
             {
                 // Deep indigo slab with a glowing cyan rim.
                 Part("RimGlow", ProceduralMeshes.RoundedBoard(w + 1.5f, w + 1.5f, 0.9f, 0.1f), _materials.Transparent(new Color(0.25f, 0.85f, 1f, 0.30f), null, "boardrimglow"), new Vector3(0f, -0.2f, 0f), false);
