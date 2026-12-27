@@ -21,6 +21,8 @@ namespace ArrowQuest.EditorTools
     /// </summary>
     public static class BuildScript
     {
+        private static bool _sampleBuild;
+
         [MenuItem("Arrow Quest/Build/WebGL", priority = 20)]
         public static void BuildWebGL() =>
             Build(BuildTarget.WebGL, "Builds/WebGL/ArrowQuest3D", () => { });
@@ -37,6 +39,7 @@ namespace ArrowQuest.EditorTools
         [MenuItem("Arrow Quest/Build/Android APK (Slinqo Sample)", priority = 24)]
         public static void BuildAndroidSampleApk()
         {
+            _sampleBuild = true;
             string oldName = PlayerSettings.productName;
             string oldId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
             try
@@ -51,6 +54,7 @@ namespace ArrowQuest.EditorTools
             }
             finally
             {
+                _sampleBuild = false;
                 PlayerSettings.productName = oldName;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldId);
             }
@@ -73,6 +77,12 @@ namespace ArrowQuest.EditorTools
         private static void Build(BuildTarget target, string location, Action prepare)
         {
             ProjectSetup.ConfigurePlayer();
+            if (_sampleBuild)
+            {
+                // ConfigurePlayer resets the identity, so apply the sample identity after it.
+                PlayerSettings.productName = "Slinqo Sample";
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slinqo.game.sample");
+            }
             if (!File.Exists(ProjectSetup.ScenePath)) ProjectSetup.Run();
 
             if (!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target), target))

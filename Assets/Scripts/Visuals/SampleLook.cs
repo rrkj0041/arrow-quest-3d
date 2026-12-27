@@ -129,8 +129,8 @@ namespace ArrowQuest.Visuals
                     int i0 = Mathf.Max(0, (int)((u - w) * W)), i1 = Mathf.Min(W - 1, (int)((u + w) * W));
                     for (int i = i0; i <= i1; i++)
                     {
-                        bool snow = (j / 6 + i / 9) % 3 == 0;
-                        px[j * W + i] = snow ? new Color32(236, 247, 255, 255) : new Color32(22, 120, 104, 255);
+                        float tier = Mathf.Repeat((v - baseV) / h * 4f, 1f); // snowy tips on each tier
+                        px[j * W + i] = tier > 0.62f ? new Color32(236, 247, 255, 255) : new Color32(24, 120, 108, 255);
                     }
                 }
             }
