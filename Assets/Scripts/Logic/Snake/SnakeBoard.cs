@@ -177,6 +177,12 @@ namespace ArrowQuest.Snake
             return true;
         }
 
+        public void RefillHearts()
+        {
+            if (Hearts < MaxHearts) Hearts = MaxHearts;
+            BoughtBack = Mistakes; // a refill keeps you playing but earns no stars for those mistakes
+        }
+
         public void AddHeart()
         {
             Hearts++;

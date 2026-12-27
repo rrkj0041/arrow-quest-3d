@@ -18,6 +18,8 @@ namespace ArrowQuest.UI
             UIFactory.Stretch(dim.rectTransform, -400, -400, -400, -400);
             dim.raycastTarget = true;
 
+            if (SampleLook.Simple) { BuildSimple(); return; }
+
             RectTransform panel = UIFactory.Panel(Root, new Vector2(860f, 1120f), UITheme.PanelTop, UITheme.PanelBottom);
             UIFactory.Place(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 1120f));
             PopTarget = panel;
@@ -39,10 +41,41 @@ namespace ArrowQuest.UI
             UIFactory.Place(map.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 100f), new Vector2(680f, 110f));
         }
 
+        private UIButton _adLife;
+
+        /// <summary>"Out of lives": Continue with full lives for coins, or Restart (video button only when the ad switch is on).</summary>
+        private void BuildSimple()
+        {
+            RectTransform panel = UIFactory.Panel(Root, new Vector2(820f, 900f), UITheme.PanelTop, UITheme.PanelBottom);
+            UIFactory.Place(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 900f));
+            PopTarget = panel;
+
+            TextMeshProUGUI head = UIFactory.Heading(panel, "OUT OF LIVES", UITheme.FontTitle, UITheme.Heading);
+            UIFactory.Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(760f, 110f));
+            Image icon = UIFactory.Image(panel, "Icon", TextureFactory.Icon("heart"), UITheme.Red);
+            UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(150f, 150f));
+            _info = UIFactory.Text(panel, "", UITheme.FontBody, Color.white, TextAlignmentOptions.Center, false);
+            UIFactory.Place(_info.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -390f), new Vector2(720f, 90f));
+
+            _coinHeart = UIFactory.Button(panel, $"CONTINUE  {ShopManager.FullLivesPrice} coins", UITheme.Green, new Vector2(660f, 130f), () => Game.ReviveFullWithCoins(), "heart", 42f);
+            UIFactory.Place(_coinHeart.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 400f), new Vector2(660f, 130f));
+            _adLife = UIFactory.Button(panel, "+1 LIFE  (video)", UITheme.Blue, new Vector2(660f, 130f), () => Game.ReviveWithAd(), "heart", 42f);
+            UIFactory.Place(_adLife.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 250f), new Vector2(660f, 130f));
+            UIButton retry = UIFactory.Button(panel, "RESTART", UITheme.Red, new Vector2(660f, 130f), () => Game.RetryLevel(), "restart", 48f);
+            UIFactory.Place(retry.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 100f), new Vector2(660f, 130f));
+        }
+
         protected override void OnShow()
         {
             var b = Game.Puzzle.Board;
             int left = b != null ? b.Remaining : 0;
+            if (SampleLook.Simple)
+            {
+                _info.text = left == 1 ? "Only 1 arrow left. So close!" : $"{left} arrows left. Continue with full lives!";
+                _coinHeart.SetInteractable(Game.Currency.CanAfford(ShopManager.FullLivesPrice));
+                _adLife.gameObject.SetActive(Game.Ads.RewardedButtonsVisible);
+                return;
+            }
             _info.text = left == 1 ? "Only 1 arrow left. So close!" : $"{left} arrows left. Buy a heart to keep going!";
             _coinHeart.SetInteractable(Game.Currency.CanAfford(ShopManager.HeartCoinPrice));
             _gemHeart.SetInteractable(Game.Shop.Gems >= ShopManager.HeartGemPrice);

@@ -35,6 +35,7 @@ namespace ArrowQuest.Gameplay
         public int Id { get; private set; }
         public float BodyLength => _bodyLen;
         public Vector3 HeadLocal { get; private set; }
+        public Vector3 FacingDir { get; private set; } = Vector3.forward;
 
 
         public static Vector3 CellLocal(int r, int c, int n) => new Vector3(c - (n - 1) * 0.5f, Height, (n - 1) * 0.5f - r);
@@ -77,6 +78,7 @@ namespace ArrowQuest.Gameplay
             _flat = style.Ribbon ? 0.32f : 0.85f;
             _path.Clear();
             Vector3 dir = DirVector(facing);
+            FacingDir = dir;
 
             var pts = new List<Vector3>();
             foreach (var c in p.Cells) pts.Add(CellLocal(c.r, c.c, n));

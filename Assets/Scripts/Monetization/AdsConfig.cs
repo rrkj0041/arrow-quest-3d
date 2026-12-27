@@ -34,6 +34,8 @@ namespace ArrowQuest.Monetization
         public bool EnableBanner = false; // off by default: the placeholder would cover menu buttons
         public bool EnableInterstitial = true;
         public bool EnableRewarded = true;
+        [Tooltip("The one switch for the rewarded buttons (+1 life, claim x3). Off: the buttons are hidden. Turn on after the store listing is live.")]
+        public bool ShowRewardedButtons = false;
 
         [Header("Production ad unit IDs (from your AdMob account)")]
         public string RewardedAdUnitId = "";

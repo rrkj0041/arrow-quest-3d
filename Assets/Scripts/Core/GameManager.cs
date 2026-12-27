@@ -123,6 +123,7 @@ namespace ArrowQuest.Core
 
             services.Puzzle.SessionFinished += OnSessionFinished;
             services.Puzzle.ArrowTapped += OnArrowTapped;
+            services.Puzzle.Cheer += t => { if (UI != null && UI.Gameplay != null) UI.Gameplay.ShowCheer(t); };
             services.Puzzle.RotateFailed += () => UI.Toast("No clear way for that arrow. Try another one!");
             ApplyArrowLook();
             services.Puzzle.StateChanged += () => UI.Gameplay.Refresh();
@@ -525,6 +526,36 @@ namespace ArrowQuest.Core
             UI.ClosePopup(UI.Shop);
             if (State.Current == GameState.Playing && Puzzle.Board != null && !Puzzle.Board.Won && !Puzzle.Board.Lost) Puzzle.InputEnabled = true;
             if (State.Current == GameState.Playing) UI.Gameplay.Refresh();
+        }
+
+        /// <summary>Out-of-lives popup: pay coins and continue with every heart back.</summary>
+        public bool ReviveFullWithCoins()
+        {
+            if (Shop.BuyFullLives() != TransactionResult.Ok)
+            {
+                UI.Toast($"You need {ShopManager.FullLivesPrice} coins");
+                Audio.Play(Sfx.Blocked);
+                return false;
+            }
+            ResumeAfterRevive(true);
+            return true;
+        }
+
+        /// <summary>Out-of-lives popup: watch a rewarded video for +1 life (button only drawn when the ad switch is on).</summary>
+        public void ReviveWithAd()
+        {
+            if (!Ads.CanShowRewarded) { UI.Toast("No video ready, try again"); return; }
+            Ads.ShowRewarded(earned => { if (earned) ResumeAfterRevive(false); });
+        }
+
+        private void ResumeAfterRevive(bool full)
+        {
+            _s.Save.SaveNow();
+            State.Set(GameState.Playing);
+            Ads.SetContext(AdPlacementContext.ActiveGameplay);
+            UI.ShowScreen(UI.Gameplay);
+            if (full) Puzzle.ReviveFull(); else Puzzle.Revive();
+            Audio.Play(Sfx.Unlock);
         }
 
         /// <summary>Out of hearts: buy one more heart and keep going.</summary>

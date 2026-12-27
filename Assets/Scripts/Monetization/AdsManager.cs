@@ -82,6 +82,10 @@ namespace ArrowQuest.Monetization
         public bool CanShowRewarded =>
             _config != null && _config.EnableRewarded && _policy != null && _policy.CanShowRewarded(Context) && _provider.IsRewardedReady && !IsShowingAd;
 
+        /// <summary>True when the rewarded buttons (+1 life, claim x3) should be drawn at all.</summary>
+        public bool RewardedButtonsVisible =>
+            _config != null && _config.ShowRewardedButtons && _config.EnableRewarded && _config.Mode != AdsMode.Disabled;
+
         public int RewardedRemainingToday => _policy?.RewardedRemainingToday ?? 0;
 
         /// <summary>Shows a rewarded ad. <paramref name="onReward"/> receives true only if the reward was earned.</summary>

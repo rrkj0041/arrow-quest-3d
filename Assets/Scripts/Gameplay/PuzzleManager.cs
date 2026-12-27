@@ -42,6 +42,12 @@ namespace ArrowQuest.Gameplay
 
         // Long-press path preview
         private LineRenderer _pathLine;
+        private Material _trailMat;
+        // Wrongly tapped arrows stay red; each leaves by itself as soon as its way is clear.
+        private readonly HashSet<int> _reds = new HashSet<int>();
+        private bool _releasing, _bravoMid, _bravoLate;
+        /// <summary>A short cheer to show on screen ("Bravo!", "Chain x3!").</summary>
+        public event Action<string> Cheer;
         private Material _pathClearMat, _pathBlockedMat, _blockerMat, _glowMat;
         private int _pathArrow = -1;
         private readonly List<int> _pathBlockers = new List<int>();
@@ -115,6 +121,7 @@ namespace ArrowQuest.Gameplay
             _blockerMat = _materials.Unlit(new Color(1f, 0.18f, 0.18f), "blocker");
             _glowMat = _materials.Unlit(new Color(1f, 0.95f, 0.55f), "idleglow");
 
+            _trailMat = _materials.Transparent(Color.white, null, "exittrail");
             var lineGo = new GameObject("PathPreview");
             lineGo.transform.SetParent(_boardRoot, false);
             _pathLine = lineGo.AddComponent<LineRenderer>();
@@ -137,6 +144,7 @@ namespace ArrowQuest.Gameplay
             _sample = SampleLook.IsSampleLevel(level != null ? level.Number : 0) && SampleLook.PlainLevel;
             _bonusHearts = bonusHearts;
             Board = new SnakeBoard(snake, bonusHearts);
+            _reds.Clear(); _releasing = false; _bravoMid = _bravoLate = false;
             FreeHints = snake.Config.Hints;
             FreeAutos = snake.Config.Pulls;
             FreeErasers = snake.Config.Erasers;
@@ -564,6 +572,7 @@ namespace ArrowQuest.Gameplay
             StopIdleGlow();
             _lastInput = Time.unscaledTime;
             if (RotateArmed) { TryRotate(id); return; }
+            SpawnRing(id);
             SnakeTapResult r = Board.Tap(id, out var blocker);
             switch (r)
             {
@@ -572,6 +581,7 @@ namespace ArrowQuest.Gameplay
                     AnimateExit(id, r == SnakeTapResult.Erased);
                     break;
                 case SnakeTapResult.Blocked:
+                    _reds.Add(id);
                     StartCoroutine(Bounce(id, blocker.Value.id, blocker.Value.steps));
                     break;
                 default:
@@ -591,13 +601,133 @@ namespace ArrowQuest.Gameplay
             Haptics.Light();
             Color c = _arrowMats[id % _arrowMats.Length].color;
             _fx.Sparkle(v.transform.TransformPoint(v.HeadPosition) + Vector3.up * 0.2f, erased ? Color.white : c, 10);
+            _reds.Remove(id);
+            StartCoroutine(Trail(v.HeadLocal, v.FacingDir, c));
             StartCoroutine(Exit(v));
+            CheckMilestones();
+            ScheduleRelease();
+        }
+
+        // ------------------------------------------------------------------ Wrong arrows stay red
+        private void ScheduleRelease()
+        {
+            if (!_releasing && _reds.Count > 0 && Board != null && !Board.Won && !Board.Lost) StartCoroutine(ReleaseReds());
+        }
+
+        private IEnumerator ReleaseReds()
+        {
+            _releasing = true;
+            int chain = 0;
+            while (Board != null && !Board.Won && !Board.Lost)
+            {
+                int found = -1;
+                foreach (int rid in _reds)
+                {
+                    if (!Board.IsLive(rid)) continue;
+                    if (!_animating.Contains(rid) && Board.IsFree(rid)) { found = rid; break; }
+                }
+                if (found < 0) break;
+                yield return new WaitForSecondsRealtime(0.28f);
+                _reds.Remove(found);
+                if (Board == null || !Board.IsLive(found) || Board.Lost) continue;
+                SnakeTapResult r = Board.Tap(found, out var _);
+                if (r != SnakeTapResult.Removed && r != SnakeTapResult.Erased) continue;
+                chain++;
+                AnimateExit(found, false);
+                _audio.Play(Sfx.Unlock, 0.5f, 1f + 0.08f * chain);
+                ArrowTapped?.Invoke(found, r);
+                StateChanged?.Invoke();
+                CheckEnd();
+            }
+            _reds.RemoveWhere(x => Board == null || !Board.IsLive(x));
+            _releasing = false;
+            if (chain >= 2) Cheer?.Invoke("Chain x" + chain + "!");
+        }
+
+        private void CheckMilestones()
+        {
+            if (Board == null || QuickMode) return;
+            int total = Board.Total, done = total - Board.Remaining;
+            if (!_bravoMid && total >= 15 && done * 2 >= total) { _bravoMid = true; Cheer?.Invoke("Bravo!"); }
+            else if (!_bravoLate && total >= 40 && done * 100 >= total * 85) { _bravoLate = true; Cheer?.Invoke("Bravo!"); }
+        }
+
+        // ------------------------------------------------------------------ Trail and tap ring
+        private LineRenderer NewFlatLine(string name, int points, float width, bool loop)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_boardRoot, false);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.positionCount = points;
+            lr.widthMultiplier = width;
+            lr.numCapVertices = 6;
+            lr.loop = loop;
+            lr.alignment = LineAlignment.TransformZ;
+            lr.sharedMaterial = _trailMat;
+            lr.shadowCastingMode = ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            return lr;
+        }
+
+        private static void SetLineColor(LineRenderer lr, Color c) { lr.startColor = c; lr.endColor = c; }
+
+        /// <summary>A long white streak shooting out the way the arrow leaves.</summary>
+        private IEnumerator Trail(Vector3 head, Vector3 dir, Color tint)
+        {
+            float len = (Board != null ? Board.N : 20) + 4f;
+            float y = SnakeArrowView.Height + 0.05f;
+            LineRenderer lr = NewFlatLine("ExitTrail", 2, 0.12f, false);
+            lr.SetPosition(0, new Vector3(head.x, head.z, -y));
+            lr.SetPosition(1, new Vector3(head.x + dir.x * len, head.z + dir.z * len, -y));
+            Color tail = Color.Lerp(Color.white, tint, 0.25f);
+            const float life = 0.55f;
+            float t = 0f;
+            while (t < 1f && lr != null)
+            {
+                t += Time.unscaledDeltaTime / life;
+                lr.widthMultiplier = Mathf.Lerp(0.12f, 0.02f, t);
+                SetLineColor(lr, new Color(tail.r, tail.g, tail.b, 0.9f * (1f - t)));
+                yield return null;
+            }
+            if (lr != null) Destroy(lr.gameObject);
+        }
+
+        /// <summary>A small ring where the player tapped.</summary>
+        private void SpawnRing(int id)
+        {
+            SnakeArrowView v = ViewAt(id);
+            if (v != null) StartCoroutine(Ring(v.HeadLocal));
+        }
+
+        private IEnumerator Ring(Vector3 at)
+        {
+            const int seg = 28;
+            float y = SnakeArrowView.Height + 0.06f;
+            LineRenderer lr = NewFlatLine("TapRing", seg, 0.07f, true);
+            Color c0 = new Color(0.9f, 0.95f, 1f, 0.95f);
+            const float life = 0.32f;
+            float t = 0f;
+            while (t < 1f && lr != null)
+            {
+                t += Time.unscaledDeltaTime / life;
+                float rad = Mathf.Lerp(0.25f, 0.95f, 1f - (1f - t) * (1f - t));
+                for (int i = 0; i < seg; i++)
+                {
+                    float a = i * Mathf.PI * 2f / seg;
+                    lr.SetPosition(i, new Vector3(at.x + Mathf.Cos(a) * rad, at.z + Mathf.Sin(a) * rad, -y));
+                }
+                SetLineColor(lr, new Color(c0.r, c0.g, c0.b, c0.a * (1f - t)));
+                yield return null;
+            }
+            if (lr != null) Destroy(lr.gameObject);
         }
 
         private IEnumerator Exit(SnakeArrowView v)
         {
             float dist = Board != null ? Board.N + v.BodyLength + 3f : 20f;
-            float dur = Mathf.Min(0.9f, 0.3f + dist * 0.018f);
+            float dur = Mathf.Min(0.5f, 0.18f + dist * 0.007f); // quick, like a dart
             float t = 0f;
             _audio.Play(Sfx.Exit, 0.6f, 1f + UnityEngine.Random.Range(-0.05f, 0.1f));
             while (t < 1f && v != null)
@@ -633,8 +763,9 @@ namespace ArrowQuest.Gameplay
                 }
                 yield return null;
             }
-            if (v != null) v.SetOffset(0f);
+            if (v != null) { v.SetOffset(0f); v.SetTint(_blockerMat); v.SetHighlight(false); } // stays red until it can leave
             _animating.Remove(id);
+            ScheduleRelease();
         }
 
         private IEnumerator Flash(int id)
@@ -839,6 +970,7 @@ namespace ArrowQuest.Gameplay
             Board = new SnakeBoard(lv, _bonusHearts);
             FreeHints = lv.Config.Hints; FreeAutos = lv.Config.Pulls; FreeErasers = lv.Config.Erasers;
             _animating.Clear();
+            _reds.Clear(); _releasing = false; _bravoMid = _bravoLate = false;
             SetAlpha(_pictureMat, 0f);
             _showcase = false;
             if (_model != null) Destroy(_model);
@@ -864,6 +996,17 @@ namespace ArrowQuest.Gameplay
             Board.AddHeart();
             InputEnabled = true;
             StateChanged?.Invoke();
+            ScheduleRelease();
+        }
+
+        /// <summary>Continue with every heart back (the out-of-lives popup).</summary>
+        public void ReviveFull()
+        {
+            if (Board == null) return;
+            Board.RefillHearts();
+            InputEnabled = true;
+            StateChanged?.Invoke();
+            ScheduleRelease();
         }
 
         // ------------------------------------------------------------------ Power-ups

@@ -336,6 +336,31 @@ namespace ArrowQuest.UI
             Refresh();
         }
 
+        /// <summary>A short golden cheer ("Bravo!", "Chain x3!") that pops, floats up and fades.</summary>
+        public void ShowCheer(string text)
+        {
+            if (Root == null || !gameObject.activeInHierarchy) return;
+            TextMeshProUGUI t = UIFactory.Heading(Root, text, UITheme.FontTitle * 1.5f, new Color(1f, 0.86f, 0.25f));
+            UIFactory.Place(t.rectTransform, new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(900f, 200f));
+            t.raycastTarget = false;
+            StartCoroutine(CheerAnim(t));
+        }
+
+        private System.Collections.IEnumerator CheerAnim(TextMeshProUGUI t)
+        {
+            float k = 0f;
+            while (k < 1f && t != null)
+            {
+                k += Time.unscaledDeltaTime / 1.1f;
+                float pop = k < 0.2f ? Mathf.Lerp(0.3f, 1.15f, k / 0.2f) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((k - 0.2f) / 0.15f));
+                t.rectTransform.localScale = Vector3.one * pop;
+                t.rectTransform.anchoredPosition = new Vector2(0f, 90f * k);
+                Color c = t.color; c.a = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f; t.color = c;
+                yield return null;
+            }
+            if (t != null) Destroy(t.gameObject);
+        }
+
         protected override void Update()
         {
             base.Update();

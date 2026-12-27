@@ -23,6 +23,23 @@ namespace ArrowQuest.UI
         private CoinCounter _coins;
         private UIButton _next, _retry, _map, _share;
         private Coroutine _sequence;
+        private UIButton _x3;
+        private bool _x3Done;
+
+        /// <summary>Rewarded "claim x3": two more helpings of the level reward. Button only exists while the ad switch is on.</summary>
+        private void ClaimX3()
+        {
+            if (_x3Done || _result.IsDaily || _result.IsWeekly || _result.Reward.Total <= 0) return;
+            if (!Game.Ads.CanShowRewarded) { Game.UI.Toast("No video ready, try again"); return; }
+            Game.Ads.ShowRewarded(earned =>
+            {
+                if (!earned || _x3Done) return;
+                _x3Done = true;
+                Game.Currency.Earn(_result.Reward.Total * 2, Economy.CoinSource.DoubleReward);
+                _coins.SetTarget(Game.Currency.Balance);
+                _x3.gameObject.SetActive(false);
+            });
+        }
 
         protected override void Build()
         {
@@ -60,6 +77,9 @@ namespace ArrowQuest.UI
 
             _next = UIFactory.Button(_panel, "NEXT", UITheme.Green, new Vector2(640f, 160f), () => Game.NextLevel(), "play", 64f);
             UIFactory.Place(_next.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(640f, 160f));
+            _x3 = UIFactory.Button(_panel, "CLAIM x3  (video)", UITheme.Orange, new Vector2(560f, 110f), ClaimX3, "play", 40f);
+            UIFactory.Place(_x3.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 400f), new Vector2(560f, 110f));
+            _x3.gameObject.SetActive(false);
             _retry = UIFactory.RoundButton(_panel, "restart", UITheme.Purple, 120f, () => Game.RetryLevel());
             UIFactory.Place(_retry.Rect, new Vector2(0.5f, 0f), new Vector2(-170f, 85f), new Vector2(120f, 120f));
             _map = UIFactory.RoundButton(_panel, "map", UITheme.Blue, 120f, () => Game.QuitToMap());
@@ -84,6 +104,7 @@ namespace ArrowQuest.UI
             _sub.text = _result.IsDaily || _result.IsWeekly ? $"You revealed: {_result.PictureName}" : $"Level {_result.Level}  •  You revealed: {_result.PictureName}";
             _rewardText.text = BuildRewardLines();
             _extra.text = "";
+            _x3Done = false;
             if (_result.NewAchievements != null && _result.NewAchievements.Length > 0)
                 _extra.text = "Achievement: " + string.Join(", ", _result.NewAchievements);
             else if (!_result.IsDaily && _result.Completion.CompletedWorld)
@@ -151,6 +172,7 @@ namespace ArrowQuest.UI
             _next.gameObject.SetActive(on);
             _map.gameObject.SetActive(on);
             _share.gameObject.SetActive(on);
+            _x3.gameObject.SetActive(on && !_x3Done && !_result.IsDaily && !_result.IsWeekly && _result.Reward.Total > 0 && Game.Ads.RewardedButtonsVisible);
             if (!_result.IsDaily && !_result.IsWeekly) _retry.gameObject.SetActive(on);
         }
 

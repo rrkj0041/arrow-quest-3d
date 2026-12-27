@@ -175,6 +175,9 @@ namespace ArrowQuest.Economy
             return true;
         }
 
+        public const int FullLivesPrice = 150;
+        public TransactionResult BuyFullLives() => _coins.Spend(FullLivesPrice, SpendReason.Other);
+
         public TransactionResult BuyHeartWithCoins() => _coins.Spend(HeartCoinPrice, SpendReason.Other);
 
         public TransactionResult BuyBackHeart() => _coins.Spend(BuyBackPrice, SpendReason.Other);
