@@ -246,6 +246,15 @@ namespace ArrowQuest.Core
         /// <summary>Sample app only: jump straight to the dense level 845 (45x45, 103 arrows).</summary>
         public void PlayDenseSample() => PlayLevel(845);
 
+        /// <summary>Sample app only: a huge picture board (index 0 to 2: 64, 80 or 96 cells wide) played with pan and zoom.</summary>
+        public void PlayMega(int index)
+        {
+            EndTimeAttack(false);
+            Mode = PlayMode.Level;
+            CurrentTag = LevelTag.None;
+            LoadAndPlay(Levels.Get(845), () => SnakeGenerator.GenerateMega(index));
+        }
+
         public void PlayLevel(int level)
         {
             EndTimeAttack(false);

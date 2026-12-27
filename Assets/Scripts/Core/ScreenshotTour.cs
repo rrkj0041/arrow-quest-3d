@@ -152,6 +152,26 @@ namespace ArrowQuest.Core
         private IEnumerator Run(GameManager g)
         {
             if (HasArg("-feelTour")) { yield return RunFeel(g); yield break; }
+            if (HasArg("-megaTour"))
+            {
+                yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+                yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+                g.UI.Tutorial.Hide(true);
+                g.TutorialActive = false;
+                for (int i = 0; i < SnakeGenerator.MegaCount; i++)
+                {
+                    g.PlayMega(i);
+                    yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 20f);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    float t0 = Time.realtimeSinceStartup; int f0 = Time.frameCount;
+                    yield return new WaitForSecondsRealtime(3f);
+                    float fps = (Time.frameCount - f0) / (Time.realtimeSinceStartup - t0);
+                    Debug.Log($"[MegaTour] mega {i}: arrows {g.Puzzle.Board.Remaining}, fps {fps:0.0}");
+                    yield return Frame("mega" + i);
+                }
+                Application.Quit();
+                yield break;
+            }
             yield return new WaitForSecondsRealtime(0.3f);
             yield return Shot("splash");
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);

@@ -169,6 +169,28 @@ namespace ArrowQuest.Snake
             return Build(level, cfg, R, name, test, flip, m);
         }
 
+        /// <summary>Number of mega boards (picture levels far bigger than the normal 48x48 limit).</summary>
+        public const int MegaCount = 3;
+
+        /// <summary>
+        /// A huge picture board for pan-and-zoom play: 64, 80 or 96 cells wide, short arrows packed
+        /// tightly into a big picture. Solvable by construction, like every generated board.
+        /// </summary>
+        public static SnakeLevel GenerateMega(int index)
+        {
+            index = Math.Max(0, Math.Min(MegaCount - 1, index));
+            int n = 64 + 16 * index;
+            var cfg = new SnakeConfig
+            {
+                N = n, Tier = 2, MinLen = 3, MaxLen = 8 + index, Hearts = 3,
+                Hints = 6, Pulls = 4, Erasers = 3, RayW = 0.28, Turn = 0.5, Tag = LevelTag.None
+            };
+            int shapeSeed = 211 + index * 97;
+            var R = new SnakeRandom(Seed(shapeSeed * 2654435761L, 9173 + index));
+            var (name, test, flip, m) = MakeShape(shapeSeed, n, 0.5);
+            return Build(845, cfg, R, name, test, flip, m);
+        }
+
         /// <summary>
         /// A small fully-filled square board (Time Attack). <paramref name="seed"/> picks the layout.
         /// </summary>
