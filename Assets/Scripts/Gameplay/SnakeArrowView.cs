@@ -57,7 +57,7 @@ namespace ArrowQuest.Gameplay
             public float Thickness;
             public bool Ribbon;
             /// <summary>Sample look: soft glow halo and white shine stripe (null = classic arrow).</summary>
-            public Material GlowMat, ShineMat;
+            public Material GlowMat, ShineMat, HeadGlowMat;
             public static Style Default => new Style { Head = 0, Thickness = 1f };
         }
 
@@ -166,7 +166,7 @@ namespace ArrowQuest.Gameplay
             BuildTube(pts, _mesh, _radius, _flat, 0f);
             if (_fancy)
             {
-                BuildTube(pts, _glowMesh, _radius * 2.7f, 0.5f, -0.01f);
+                BuildRibbon(pts, _glowMesh, _radius * 4.6f, 0.002f);
                 BuildTube(pts, _shineMesh, _radius * 0.3f, 1f, _radius * _flat * 0.78f);
                 _headGlow.localPosition = end;
             }
@@ -251,7 +251,7 @@ namespace ArrowQuest.Gameplay
                 _shineRenderer = Child("Shine", _shineMesh);
                 var hg = new GameObject("HeadGlow");
                 hg.transform.SetParent(transform, false);
-                hg.AddComponent<MeshFilter>().sharedMesh = HeadMesh(1);
+                hg.AddComponent<MeshFilter>().sharedMesh = GlowQuad();
                 _headGlow = hg.transform;
                 _headGlowRenderer = hg.AddComponent<MeshRenderer>();
                 _headGlowRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -261,9 +261,55 @@ namespace ArrowQuest.Gameplay
             _glowRenderer.enabled = _shineRenderer.enabled = _headGlowRenderer.enabled = _fancy;
             if (!_fancy) return;
             _glowRenderer.sharedMaterial = style.GlowMat;
-            _headGlowRenderer.sharedMaterial = style.GlowMat;
+            _headGlowRenderer.sharedMaterial = style.HeadGlowMat != null ? style.HeadGlowMat : style.GlowMat;
             _shineRenderer.sharedMaterial = style.ShineMat;
-            _headGlow.localScale = Vector3.one * 1.7f;
+            _headGlow.localScale = Vector3.one * 0.95f;
+        }
+
+        private static Mesh _quad;
+
+        private static Mesh GlowQuad()
+        {
+            if (_quad != null) return _quad;
+            _quad = new Mesh { name = "GlowQuad" };
+            _quad.vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f), new Vector3(.5f, 0, -.5f) };
+            _quad.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+            _quad.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            return _quad;
+        }
+
+        private readonly List<Color32> _col = new List<Color32>();
+
+        /// <summary>Flat ribbon along the path whose alpha fades smoothly from the centre line to both edges (soft glow).</summary>
+        private void BuildRibbon(List<Vector3> pts, Mesh mesh, float halfWidth, float lift)
+        {
+            _v.Clear(); _tri.Clear(); _col.Clear();
+            float[] off = { -1f, -0.55f, 0f, 0.55f, 1f };
+            byte[] al = { 0, 70, 150, 70, 0 };
+            int rings = pts.Count;
+            for (int i = 0; i < rings; i++)
+            {
+                Vector3 fwd = i == 0 ? pts[1] - pts[0] : (i == rings - 1 ? pts[i] - pts[i - 1] : pts[i + 1] - pts[i - 1]);
+                if (fwd.sqrMagnitude < 1e-8f) fwd = Vector3.forward;
+                Vector3 side = Vector3.Cross(Vector3.up, fwd.normalized);
+                for (int k = 0; k < 5; k++)
+                {
+                    _v.Add(pts[i] + side * (off[k] * halfWidth) + Vector3.up * lift);
+                    _col.Add(new Color32(255, 255, 255, al[k]));
+                }
+            }
+            for (int i = 0; i < rings - 1; i++)
+                for (int k = 0; k < 4; k++)
+                {
+                    int a = i * 5 + k, b = a + 1, c = a + 5, d = b + 5;
+                    _tri.Add(a); _tri.Add(b); _tri.Add(c);
+                    _tri.Add(b); _tri.Add(d); _tri.Add(c);
+                }
+            mesh.Clear();
+            mesh.SetVertices(_v);
+            mesh.SetColors(_col);
+            mesh.SetTriangles(_tri, 0);
+            mesh.RecalculateBounds();
         }
 
         private MeshRenderer Child(string name, Mesh m)

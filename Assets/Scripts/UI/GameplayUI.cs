@@ -57,6 +57,7 @@ namespace ArrowQuest.UI
             Image titlePlate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(400f, 150f)); // fits between the pause button and the coin pill on 9:16
             titlePlate.raycastTarget = false;
+            UIFactory.Gloss(titlePlate);
             _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, Color.white);
             UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(370f, 100f));
             _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.TextSoft);
@@ -72,6 +73,7 @@ namespace ArrowQuest.UI
             UIFactory.Place(bar, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(480f, 30f));
             Image barBg = UIFactory.Image(bar, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(barBg.rectTransform);
+            UIFactory.Gloss(barBg);
             Image fill = UIFactory.Image(bar, "Fill", TextureFactory.RoundedRect, Color.white, true);
             fill.gameObject.AddComponent<UIGradient>().Set(UITheme.Lighten(UITheme.Cyan, 0.3f), UITheme.Cyan);
             _progressFill = fill.rectTransform;
@@ -85,6 +87,7 @@ namespace ArrowQuest.UI
             _arrowsLeftBg = leftBg;
             UIFactory.Place(leftBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(280f, 48f));
             leftBg.raycastTarget = false;
+            UIFactory.Gloss(leftBg);
             _arrowsLeft = UIFactory.Text(Root, "", 30f, Color.white);
             _arrowsLeft.outlineWidth = 0.2f;
             _arrowsLeft.outlineColor = UITheme.Outline;
@@ -146,6 +149,7 @@ namespace ArrowQuest.UI
             UIFactory.Place(rt, new Vector2(1f, 1f), position, new Vector2(220f, 84f), new Vector2(1f, 1f));
             Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(bg.rectTransform);
+            UIFactory.Gloss(bg);
             Image gem = UIFactory.Image(rt, "Gem", TextureFactory.Icon("gem"), new Color(0.45f, 0.85f, 1f));
             UIFactory.Place(gem.rectTransform, new Vector2(0f, 0.5f), new Vector2(42f, 0f), new Vector2(70f, 70f));
             TextMeshProUGUI label = UIFactory.Text(rt, "0", UITheme.FontBody, Color.white, TextAlignmentOptions.Right);

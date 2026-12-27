@@ -120,7 +120,7 @@ namespace ArrowQuest.Visuals
                 mf.sharedMesh = m;
                 var mr = _backdrop.AddComponent<MeshRenderer>();
                 Material mat = _materials.VertexColorBackground("backdrop");
-                mat.mainTexture = SampleLook.Backdrop();
+                mat.mainTexture = SampleArt.Backdrop();
                 mr.sharedMaterial = mat;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = false;

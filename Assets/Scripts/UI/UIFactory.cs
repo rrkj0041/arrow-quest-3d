@@ -204,6 +204,25 @@ namespace ArrowQuest.UI
             return bg;
         }
 
+        /// <summary>Sample look: turns a flat dark HUD plate into a glossy purple plate with a light border and a shine band.</summary>
+        public static void Gloss(Image bg)
+        {
+            if (!Visuals.SampleLook.Enabled || bg == null) return;
+            Transform parent = bg.transform.parent;
+            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, new Color(0.62f, 0.92f, 1f, 0.95f), true);
+            border.transform.SetSiblingIndex(bg.transform.GetSiblingIndex());
+            RectTransform br = border.rectTransform, r = bg.rectTransform;
+            br.anchorMin = r.anchorMin; br.anchorMax = r.anchorMax; br.pivot = r.pivot;
+            br.anchoredPosition = r.anchoredPosition; br.sizeDelta = r.sizeDelta + new Vector2(8f, 8f);
+            if (r.anchorMin != r.anchorMax) { br.offsetMin = r.offsetMin - new Vector2(4f, 4f); br.offsetMax = r.offsetMax + new Vector2(4f, 4f); }
+            bg.color = Color.white;
+            if (bg.GetComponent<UIGradient>() == null) bg.gameObject.AddComponent<UIGradient>().Set(new Color(0.40f, 0.30f, 0.86f), new Color(0.13f, 0.09f, 0.45f));
+            Image shine = Image(bg.transform, "Shine", TextureFactory.RoundedRect, new Color(1f, 1f, 1f, 0.20f), true);
+            RectTransform sr = shine.rectTransform;
+            sr.anchorMin = new Vector2(0f, 0.5f); sr.anchorMax = new Vector2(1f, 1f);
+            sr.offsetMin = new Vector2(8f, 0f); sr.offsetMax = new Vector2(-8f, -5f);
+        }
+
         /// <summary>Rounded glossy card with border, like the reference victory panel.</summary>
         public static RectTransform Panel(Transform parent, Vector2 size, Color top, Color bottom, string name = "Panel")
         {
@@ -310,6 +329,7 @@ namespace ArrowQuest.UI
             Place(rt, anchor, position, new Vector2(300f, 96f), anchor);
             Image bg = Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             Stretch(bg.rectTransform);
+            Gloss(bg);
             Image coin = Image(rt, "Coin", TextureFactory.CoinSprite, Color.white);
             Place(coin.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 0f), new Vector2(104f, 104f));
             TextMeshProUGUI label = Text(rt, "0", UITheme.FontBody, Color.white, TextAlignmentOptions.Right);

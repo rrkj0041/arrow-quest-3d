@@ -154,7 +154,7 @@ namespace ArrowQuest.Gameplay
         }
 
         private bool _sample;
-        private Material[] _glowMats;
+        private Material[] _glowMats, _headGlowMats;
         private Material _shineMat;
 
         private void MakePalette(ArrowThemeDef palette)
@@ -162,13 +162,15 @@ namespace ArrowQuest.Gameplay
             uint[] colors = Colorblind ? ColorblindPalette : (_sample ? SampleLook.Neon : palette.Colors);
             _arrowMats = new Material[colors.Length];
             _glowMats = _sample ? new Material[colors.Length] : null;
+            _headGlowMats = _sample ? new Material[colors.Length] : null;
             for (int i = 0; i < _arrowMats.Length; i++)
             {
                 Color c = Hex(colors[i]);
                 if (_sample)
                 {
                     _arrowMats[i] = _materials.Unlit(c, "neon");
-                    _glowMats[i] = _materials.Transparent(new Color(c.r, c.g, c.b, 0.26f), null, "neonglow");
+                    _glowMats[i] = _materials.Transparent(new Color(c.r, c.g, c.b, 0.95f), null, "neonglow");
+                    _headGlowMats[i] = _materials.Transparent(new Color(c.r, c.g, c.b, 0.9f), TextureFactory.SoftDot, "neonhead");
                 }
                 else _arrowMats[i] = _materials.Lit(c, 0.05f, 0.65f, "snake");
             }
@@ -194,7 +196,7 @@ namespace ArrowQuest.Gameplay
             var st = new SnakeArrowView.Style { Head = Skin.Head, Thickness = Skin.Thickness, Ribbon = Skin.Ribbon };
             // Colourblind: every colour also gets its own head shape.
             if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
-            if (_sample && !Skin.Ribbon) { st.GlowMat = _glowMats[id % _glowMats.Length]; st.ShineMat = _shineMat; }
+            if (_sample && !Skin.Ribbon) { st.GlowMat = _glowMats[id % _glowMats.Length]; st.HeadGlowMat = _headGlowMats[id % _glowMats.Length]; st.ShineMat = _shineMat; }
             return st;
         }
 
@@ -235,6 +237,9 @@ namespace ArrowQuest.Gameplay
                 Part("RimGlow", ProceduralMeshes.RoundedBoard(w + 1.5f, w + 1.5f, 0.9f, 0.1f), _materials.Transparent(new Color(0.25f, 0.85f, 1f, 0.30f), null, "boardrimglow"), new Vector3(0f, -0.2f, 0f), false);
                 Part("Rim", ProceduralMeshes.RoundedBoard(w + 0.34f, w + 0.34f, 0.65f, 0.5f), _materials.Unlit(SampleLook.BoardRim, "boardrim"), new Vector3(0f, -0.05f, 0f), false);
                 Part("Slab", ProceduralMeshes.RoundedBoard(w, w, 0.6f, 0.6f), _materials.Lit(SampleLook.BoardTop, 0f, 0.7f, "sboardtop"), Vector3.zero, true);
+                var faceMat = new Material(_materials.Lit(Color.white, 0f, 0.35f, "sboardface")) { mainTexture = SampleArt.BoardFace() };
+                _owned.Add(faceMat);
+                Part("Face", Quad(n + 0.5f), faceMat, new Vector3(0f, 0.012f, 0f), false);
                 Part("Base", ProceduralMeshes.RoundedBoard(w + 0.6f, w + 0.6f, 0.8f, 0.4f), _materials.Lit(SampleLook.BoardSide, 0f, 0.5f, "sboardside"), new Vector3(0f, -0.35f, 0f), true);
             }
             else
@@ -248,7 +253,7 @@ namespace ArrowQuest.Gameplay
             _owned.Add(pegs);
             var pegMat = new Material(_materials.Transparent(Color.white, null, "pegbase")) { mainTexture = pegs };
             _owned.Add(pegMat);
-            Part("Pegs", Quad(n), pegMat, new Vector3(0f, 0.01f, 0f), false);
+            Part("Pegs", Quad(n), pegMat, new Vector3(0f, 0.02f, 0f), false);
 
             // Hidden picture, revealed when the board is clear.
             Texture2D pic = PictureTexture(Board.Level);
@@ -266,7 +271,7 @@ namespace ArrowQuest.Gameplay
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
         }
 
-        private Mesh Quad(int n)
+        private Mesh Quad(float n)
         {
             float h = n * 0.5f;
             var m = new Mesh { name = "BoardQuad" };
@@ -294,6 +299,7 @@ namespace ArrowQuest.Gameplay
                     if (!lv.Mask[r, c]) continue;
                     // texture row 0 is the bottom: board row 0 is the top
                     int oy = (n - 1 - r) * px, ox = c * px;
+                    if (sample) { SampleArt.PaintCell(cols, size, ox, oy, px, true); continue; }
                     for (int y = 0; y < px; y++)
                         for (int x = 0; x < px; x++)
                         {
