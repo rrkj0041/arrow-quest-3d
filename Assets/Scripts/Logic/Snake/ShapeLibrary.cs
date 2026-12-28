@@ -76,6 +76,49 @@ namespace ArrowQuest.Snake
             public Named(string n, ShapeTest t) { Name = n; Test = t; }
         }
 
+        /// <summary>Sample open look: boards of named objects follow the silhouette of their rendered picture.</summary>
+        public static bool UseObjectMasks;
+        private static readonly Dictionary<string, ShapeTest> _objTests = new Dictionary<string, ShapeTest>();
+
+        public static bool TryObject(string name, out ShapeTest test)
+        {
+            test = null;
+            if (!UseObjectMasks || name == null || !ObjectMasks.Data.TryGetValue(name, out string[] rows)) return false;
+            if (_objTests.TryGetValue(name, out test)) return true;
+            int n = rows.Length;
+            var g = new bool[n, n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) g[r, c] = rows[r][c] == '1';
+            // keep the biggest blob only and drop 1-cell strings (stems, balloon string)
+            var lab = new int[n, n]; int best = 0, bestId = 0, id = 0;
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++)
+            {
+                if (!g[r, c] || lab[r, c] != 0) continue;
+                id++; int cnt = 0; var st = new Stack<int>(); st.Push(r * n + c); lab[r, c] = id;
+                while (st.Count > 0)
+                {
+                    int p = st.Pop(); int pr = p / n, pc = p % n; cnt++;
+                    int[] dr = { 1, -1, 0, 0 }, dc = { 0, 0, 1, -1 };
+                    for (int k = 0; k < 4; k++) { int qr = pr + dr[k], qc = pc + dc[k]; if (qr >= 0 && qc >= 0 && qr < n && qc < n && g[qr, qc] && lab[qr, qc] == 0) { lab[qr, qc] = id; st.Push(qr * n + qc); } }
+                }
+                if (cnt > best) { best = cnt; bestId = id; }
+            }
+            var keep = new bool[n, n];
+            for (int r = 0; r < n; r++) for (int c = 0; c < n; c++)
+            {
+                if (lab[r, c] != bestId) continue;
+                int nb = 0;
+                if (r > 0 && lab[r - 1, c] == bestId) nb++; if (r < n - 1 && lab[r + 1, c] == bestId) nb++;
+                if (c > 0 && lab[r, c - 1] == bestId) nb++; if (c < n - 1 && lab[r, c + 1] == bestId) nb++;
+                keep[r, c] = nb >= 2;
+            }
+            test = (x, y) =>
+            {
+                int c = (int)((x + 1) * .5 * n), r = (int)((y + 1) * .5 * n);
+                return c >= 0 && r >= 0 && c < n && r < n && keep[r, c];
+            };
+            _objTests[name] = test;
+            return true;
+        }
         public static readonly Named[] Shapes = Build();
 
         private static Named[] Build()

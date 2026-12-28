@@ -145,6 +145,7 @@ namespace ArrowQuest.Snake
                 else s = shapes[order[(level - 1) % shapes.Length]];
                 if (level <= 3) s = shapes[new[] { 0, 2, 18 }[level - 1]]; // heart, star, diamond to start
                 int flip = R.Next() < .3 ? -1 : 1;
+                if (ShapeLibrary.TryObject(s.Name, out ShapeTest objTest)) { s = new ShapeLibrary.Named(s.Name, objTest); flip = 1; }
                 var m = new bool[n, n];
                 int count = 0;
                 for (int r = 0; r < n; r++)

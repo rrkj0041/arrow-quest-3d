@@ -123,7 +123,7 @@ namespace ArrowQuest.Core
 
             services.Puzzle.SessionFinished += OnSessionFinished;
             services.Puzzle.ArrowTapped += OnArrowTapped;
-            ShopManager.WandIsWhoosh = SampleLook.Simple;
+            ShopManager.WandIsWhoosh = SampleLook.Simple; ArrowQuest.Snake.ShapeLibrary.UseObjectMasks = SampleLook.Simple;
             services.Puzzle.Cheer += t => { if (UI != null && UI.Gameplay != null) UI.Gameplay.ShowCheer(t); };
             services.Puzzle.RotateFailed += () => UI.Toast("No clear way for that arrow. Try another one!");
             ApplyArrowLook();
