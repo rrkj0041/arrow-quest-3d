@@ -42,7 +42,7 @@ namespace ArrowQuest.Gameplay
 
         // Long-press path preview
         private LineRenderer _pathLine;
-        private Material _trailMat;
+        private Material _trailMat, _redDarkMat;
         // Wrongly tapped arrows stay red; each leaves by itself as soon as its way is clear.
         private readonly HashSet<int> _reds = new HashSet<int>();
         private bool _releasing, _bravoMid, _bravoLate;
@@ -122,6 +122,7 @@ namespace ArrowQuest.Gameplay
             _glowMat = _materials.Unlit(new Color(1f, 0.95f, 0.55f), "idleglow");
 
             _trailMat = _materials.Transparent(Color.white, null, "exittrail");
+            _redDarkMat = _materials.Unlit(new Color(0.62f, 0f, 0.08f), "reddark");
             var lineGo = new GameObject("PathPreview");
             lineGo.transform.SetParent(_boardRoot, false);
             _pathLine = lineGo.AddComponent<LineRenderer>();
@@ -475,8 +476,10 @@ namespace ArrowQuest.Gameplay
             if (_pathArrow >= 0)
             {
                 bool on = Mathf.Repeat(Time.unscaledTime * 4f, 1f) < 0.6f;
-                foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(on ? _blockerMat : null);
+                foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(on ? _blockerMat : RestTint(id));
             }
+
+            PulseReds();
 
             // Idle hint: after 20 s without input, every arrow that can leave glows softly.
             if (!_idleGlow && IdleHintsEnabled && !QuickMode && TapFilter == null && _pathArrow < 0 && !Board.Won
@@ -485,7 +488,21 @@ namespace ArrowQuest.Gameplay
             if (_idleGlow)
             {
                 bool on = Mathf.Sin(Time.unscaledTime * 4f) > 0f;
-                foreach (int id in _glowing) ViewAt(id)?.SetTint(on ? _glowMat : null);
+                foreach (int id in _glowing) ViewAt(id)?.SetTint(on ? _glowMat : RestTint(id));
+            }
+        }
+
+        /// <summary>The tint an arrow rests in: red if it was tapped wrongly, otherwise none.</summary>
+        private Material RestTint(int id) => _reds.Contains(id) ? _blockerMat : null;
+
+        private void PulseReds()
+        {
+            if (_reds.Count == 0) return;
+            bool bright = Mathf.Sin(Time.unscaledTime * 5f) > -0.2f;
+            foreach (int id in _reds)
+            {
+                if (_animating.Contains(id) || _pathBlockers.Contains(id) || (_idleGlow && _glowing.Contains(id))) continue;
+                ViewAt(id)?.SetTint(bright ? _blockerMat : _redDarkMat);
             }
         }
 
@@ -500,7 +517,7 @@ namespace ArrowQuest.Gameplay
         {
             if (!_idleGlow) return;
             _idleGlow = false;
-            foreach (int id in _glowing) ViewAt(id)?.SetTint(null);
+            foreach (int id in _glowing) ViewAt(id)?.SetTint(RestTint(id));
             _glowing.Clear();
         }
 
@@ -551,7 +568,7 @@ namespace ArrowQuest.Gameplay
         {
             if (_pathLine != null) _pathLine.enabled = false;
             if (_pathArrow >= 0) ViewAt(_pathArrow)?.SetHighlight(_pathArrow == _hinted);
-            foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(null);
+            foreach (int id in _pathBlockers) ViewAt(id)?.SetTint(RestTint(id));
             _pathBlockers.Clear();
             _pathArrow = -1;
         }
