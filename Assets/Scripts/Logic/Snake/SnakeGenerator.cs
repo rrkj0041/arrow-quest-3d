@@ -59,7 +59,7 @@ namespace ArrowQuest.Snake
         public string TierName => TierNames[Tier];
 
         public const int MaxLevel = 999;
-        public const int MinBoard = 10, MaxBoard = 48;
+        public const int MinBoard = 10, MaxBoard = 48, SampleMaxBoard = 60;
 
         public static int TierOf(int level)
         {
@@ -76,7 +76,7 @@ namespace ArrowQuest.Snake
             SnakeConfig c = Base(level);
             c.Tag = tag;
             if (tag == LevelTag.None) return c;
-            c.N = Math.Min(MaxBoard, c.N + LevelTags.BoardBonus(tag, level));
+            c.N = Math.Min(ShapeLibrary.UseObjectMasks ? SampleMaxBoard : MaxBoard, c.N + LevelTags.BoardBonus(tag, level));
             if (tag == LevelTag.SuperHard || tag == LevelTag.Extreme || tag == LevelTag.SuperExtreme)
             {
                 c.MaxLen = Math.Min(48, c.MaxLen + 4);
@@ -92,6 +92,7 @@ namespace ArrowQuest.Snake
             int t = TierOf(level);
             double p = Math.Pow((Math.Max(1, level) - 1) / (double)(MaxLevel - 1), .55);
             int n = (int)Math.Round(MinBoard + (MaxBoard - MinBoard) * Math.Min(1, p));
+            if (ShapeLibrary.UseObjectMasks && level > 3) n = Math.Min(SampleMaxBoard, (int)Math.Round(n * 1.5 + 4)); // sample: fuller, wider boards
             return new SnakeConfig
             {
                 N = n,

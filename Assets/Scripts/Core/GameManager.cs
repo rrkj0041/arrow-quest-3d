@@ -173,7 +173,7 @@ namespace ArrowQuest.Core
             State.Set(GameState.MainMenu);
             Puzzle.Clear();
             Map.Hide();
-            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel));
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel), SampleLook.Simple);
             _s.Rig.SnapNext(); // the map lives far away from the valley: cut, don't fly
             _s.Rig.ShowMenuShot(Vector3.zero);
             Ads.SetContext(AdPlacementContext.MainMenu);
@@ -440,7 +440,7 @@ namespace ArrowQuest.Core
                 if (def.Number > 0) CurrentStage = LevelCatalog.StageOf(def.Number);
                 Map.Hide();
                 SampleLook.PlainLevel = Mode == PlayMode.Level;
-                ApplyWorldScenery(area, SampleLook.IsSampleLevel(def.Number) && Mode == PlayMode.Level);
+                ApplyWorldScenery(area, SampleLook.Simple || (SampleLook.IsSampleLevel(def.Number) && Mode == PlayMode.Level));
                 _s.Rig.SnapNext();
                 Puzzle.QuickMode = IsTimeAttack;
                 ApplyArrowLook();

@@ -57,6 +57,23 @@ namespace ArrowQuest.UI
         }
 
         /// <summary>Starts the tutorial on the freshly loaded level 1.</summary>
+        private bool _suppressed;
+
+        /// <summary>Hides the lesson bubble, hand and SKIP while a popup (pause, shop, ...) is open.</summary>
+        public void SetSuppressed(bool on)
+        {
+            if (!on && !_suppressed) return;
+            _suppressed = on;
+            foreach (Transform c in transform)
+            {
+                var cg = c.GetComponent<CanvasGroup>();
+                if (cg == null) { if (!on) continue; cg = c.gameObject.AddComponent<CanvasGroup>(); }
+                cg.alpha = on ? 0f : 1f;
+                cg.blocksRaycasts = !on;
+                cg.interactable = !on;
+            }
+        }
+
         public void Begin()
         {
             Game.TutorialActive = true;
