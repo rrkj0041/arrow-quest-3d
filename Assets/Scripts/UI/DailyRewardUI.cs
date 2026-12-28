@@ -51,6 +51,8 @@ namespace ArrowQuest.UI
             UIFactory.Place(_claim.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(560f, 150f));
         }
 
+        public void DebugClaim() => Claim();
+
         private void Claim()
         {
             int amount = Game.ClaimDailyReward();

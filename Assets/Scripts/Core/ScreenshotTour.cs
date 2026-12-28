@@ -172,6 +172,23 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        private IEnumerator RunDaily(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.OpenMainMenu();
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Frame("0_open_popup" + g.UI.AnyPopupOpen + "_can" + g.DailyReward.CanClaim);
+            g.UI.DailyReward.DebugClaim();
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Frame("1_claimed_popup" + g.UI.AnyPopupOpen);
+            yield return new WaitForSecondsRealtime(2.2f);
+            yield return Frame("2_after_popup" + g.UI.AnyPopupOpen);
+            Application.Quit();
+        }
+
         private IEnumerator RunLevelsList(GameManager g)
         {
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
@@ -190,6 +207,7 @@ namespace ArrowQuest.Core
 
         private IEnumerator Run(GameManager g)
         {
+            if (HasArg("-dailyTour")) { yield return RunDaily(g); yield break; }
             if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();
             if (HasArg("-colorblind")) g.SetColorblind(true);
