@@ -968,6 +968,9 @@ namespace ArrowQuest.Gameplay
             return PolSlug.TryGetValue(name ?? "", out string slug) ? Resources.Load<Texture2D>("ArrowQuest/pol_" + slug) : null;
         }
 
+        /// <summary>Slug of the rendered object for a picture name (null if it has none).</summary>
+        public static string SlugOf(string pictureName) => PolSlug.TryGetValue(pictureName ?? "", out string s) ? s : null;
+
         private static string PolaroidSlug(SnakeLevel lv)
         {
             string name = lv.PictureName;

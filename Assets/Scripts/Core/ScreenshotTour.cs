@@ -172,8 +172,25 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        private IEnumerator RunLevelsList(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.Data.HighestUnlockedLevel = 26;
+            for (int i = 1; i <= 24; i++) g.Data.LevelStars[i] = 1 + (i * 7) % 3;
+            g.OpenMainMenu();
+            yield return new WaitForSecondsRealtime(1f);
+            g.UI.OpenPopup(g.UI.Levels);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Frame("0_levels");
+            Application.Quit();
+        }
+
         private IEnumerator Run(GameManager g)
         {
+            if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < ha.Length - 1; i++)
                 if (ha[i] == "-halfTour" && int.TryParse(ha[i + 1], out int hl)) { yield return RunHalf(g, hl); yield break; }

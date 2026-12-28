@@ -226,8 +226,21 @@ namespace ArrowQuest.Core
         public void Continue() => StartLevel(Progress.CurrentLevel);
 
         // ------------------------------------------------------------------ Levels
+        /// <summary>True while a level that was already cleared is being played again (Next goes back to the level list).</summary>
+        public bool Replaying;
+
+        /// <summary>Plays a cleared level again. Progress stays where it was; rewards are paid again.</summary>
+        public void ReplayLevel(int level)
+        {
+            if (!Progress.IsLevelUnlocked(level)) return;
+            UI.ClosePopup(UI.Levels);
+            StartLevel(level);
+            Replaying = Progress.IsCompleted(level);
+        }
+
         public void StartLevel(int level)
         {
+            Replaying = false;
             if (!Progress.IsLevelUnlocked(level))
             {
                 UI.Toast($"Level {level} is locked");
@@ -459,6 +472,7 @@ namespace ArrowQuest.Core
         {
             if (IsWeekly) { if (Weekly.AllCleared) OpenMainMenu(); else StartWeekly(); return; }
             if (Mode != PlayMode.Level || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
+            if (Replaying) { Replaying = false; OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             int next = CurrentLevel.Number + 1;
             if (!Levels.Exists(next)) { UI.Toast("You finished every level. Amazing!"); OpenMainMenu(); return; }
             if (LevelCatalog.StartsArea(next))
@@ -696,9 +710,9 @@ namespace ArrowQuest.Core
                 LastShareText = ShareCard.ForLevel(title, stars, Mathf.Max(0, board.Hearts - board.BoughtBack), board.MaxHearts,
                     result.Seconds, Data.WinStreak, "wins in a row");
                 result.Completion = Progress.RecordCompletion(CurrentLevel.Number, stars);
-                result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld);
+                result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld, !result.Completion.FirstCompletion);
                 result.HasNextLevel = Levels.Exists(CurrentLevel.Number + 1);
-                result.Gems = Shop.GrantLevelGems(CurrentLevel.Number, stars);
+                result.Gems = Shop.GrantLevelGems(CurrentLevel.Number, stars, !result.Completion.FirstCompletion);
                 if (CurrentLevel.Number == 1) Data.TutorialCompleted = true;
             }
             long before = Currency.Balance;

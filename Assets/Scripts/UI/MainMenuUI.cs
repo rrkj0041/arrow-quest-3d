@@ -60,7 +60,8 @@ namespace ArrowQuest.UI
             _continue = UIFactory.Button(Root, "CONTINUE", UITheme.Green, new Vector2(640f, 180f), () => Game.Continue(), "play", 70f);
             UIFactory.Place(_continue.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
 
-            UIButton worlds = UIFactory.Button(Root, "WORLDS", UITheme.Blue, new Vector2(640f, 130f), () => Game.OpenWorldSelect(), "map", UITheme.FontLarge);
+            bool smp = Visuals.SampleLook.IsSampleBuild;
+            UIButton worlds = UIFactory.Button(Root, smp ? "LEVELS" : "WORLDS", UITheme.Blue, new Vector2(640f, 130f), () => { if (smp) UI.OpenPopup(UI.Levels); else Game.OpenWorldSelect(); }, "map", UITheme.FontLarge);
             UIFactory.Place(worlds.Rect, new Vector2(0.5f, 0.355f), Vector2.zero, new Vector2(640f, 130f));
             _daily = UIFactory.Button(Root, "DAILY CHALLENGE", UITheme.Purple, new Vector2(640f, 120f), () => Game.StartDailyChallenge(), "calendar", UITheme.FontBody);
             UIFactory.Place(_daily.Rect, new Vector2(0.5f, 0.28f), Vector2.zero, new Vector2(640f, 120f));

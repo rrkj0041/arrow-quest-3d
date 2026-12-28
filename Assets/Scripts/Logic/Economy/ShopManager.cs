@@ -209,14 +209,14 @@ namespace ArrowQuest.Economy
         }
 
         /// <summary>Gems for a finished level (Slinqo rules). Safe to call on every win: claims are one-time.</summary>
-        public int GrantLevelGems(int level, int stars)
+        public int GrantLevelGems(int level, int stars, bool replay = false)
         {
             int gems = 0;
             if (level <= 0) return 0;
-            if (stars >= 3 && EarnGems(1, $"gem:3star:{level}") == TransactionResult.Ok) gems += 1;
-            if (level % 10 == 0 && EarnGems(5, $"gem:tenth:{level}") == TransactionResult.Ok) gems += 5;
+            if (stars >= 3 && EarnGems(1, replay ? null : $"gem:3star:{level}") == TransactionResult.Ok) gems += 1;
+            if (level % 10 == 0 && EarnGems(5, replay ? null : $"gem:tenth:{level}") == TransactionResult.Ok) gems += 5;
             int tagGems = LevelTags.BonusGems(LevelTags.Of(level));
-            if (tagGems > 0 && EarnGems(tagGems, $"gem:tag:{level}") == TransactionResult.Ok) gems += tagGems;
+            if (tagGems > 0 && EarnGems(tagGems, replay ? null : $"gem:tag:{level}") == TransactionResult.Ok) gems += tagGems;
             return gems;
         }
 
