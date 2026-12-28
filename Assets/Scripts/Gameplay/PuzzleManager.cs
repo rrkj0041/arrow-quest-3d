@@ -158,6 +158,8 @@ namespace ArrowQuest.Gameplay
             BuildBoard(theme);
             SpawnArrows();
             _rig.FrameBoard(_boardRoot.position, Board.N, Board.N);
+            // Huge boards open zoomed in (bigger than the screen, like the reference); pinch or wheel to zoom, drag to pan.
+            if (_sample && Board.N >= 56) _rig.ZoomBoard(Mathf.Min(2.2f, _rig.MaxZoom), new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
             InputEnabled = true;
             StateChanged?.Invoke();
         }
