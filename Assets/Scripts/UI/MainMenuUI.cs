@@ -47,13 +47,13 @@ namespace ArrowQuest.UI
             UIFactory.Place(_play.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
             if (Visuals.SampleLook.IsSampleBuild)
             {
-                UIButton dense = UIFactory.Button(Root, "DENSE LEVEL 845", UITheme.Purple, new Vector2(560f, 80f), () => Game.PlayDenseSample(), "play", 36f);
+                UIButton dense = UIFactory.Button(Root, "DENSE LEVEL 845", UITheme.Blue, new Vector2(560f, 80f), () => Game.PlayDenseSample(), "play", 36f);
                 UIFactory.Place(dense.Rect, new Vector2(0.5f, 0.873f), Vector2.zero, new Vector2(560f, 80f));
                 string[] megaNames = { "BIG 246", "HUGE 467", "GIANT 676" };
                 for (int i = 0; i < megaNames.Length; i++)
                 {
                     int idx = i;
-                    UIButton mega = UIFactory.Button(Root, megaNames[i], UITheme.Orange, new Vector2(330f, 80f), () => Game.PlayMega(idx), "play", 32f);
+                    UIButton mega = UIFactory.Button(Root, megaNames[i], UITheme.Blue, new Vector2(330f, 80f), () => Game.PlayMega(idx), "play", 32f);
                     UIFactory.Place(mega.Rect, new Vector2(0.5f, 0.915f), new Vector2((i - 1) * 345f, 0f), new Vector2(330f, 80f));
                 }
             }
@@ -91,7 +91,7 @@ namespace ArrowQuest.UI
         {
             RectTransform rt = UIFactory.Rect("StarPill", parent);
             UIFactory.Place(rt, anchor, pos, new Vector2(280f, 96f), anchor);
-            Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true); UIFactory.Stretch(bg.rectTransform); UIFactory.Gloss(bg);
             UIFactory.Stretch(bg.rectTransform);
             Image star = UIFactory.Image(rt, "Star", TextureFactory.StarSprite, Color.white);
             UIFactory.Place(star.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 2f), new Vector2(96f, 96f));

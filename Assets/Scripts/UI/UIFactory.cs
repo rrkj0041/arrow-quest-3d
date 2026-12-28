@@ -241,7 +241,7 @@ namespace ArrowQuest.UI
             root.sizeDelta = size;
             Image border = Image(root, "Border", TextureFactory.RoundedRect, UITheme.PanelBorder, true);
             Stretch(border.rectTransform, -10, -10, -10, -10);
-            border.gameObject.AddComponent<UIGradient>().Set(Color.white, new Color(0.75f, 0.72f, 0.95f));
+            border.gameObject.AddComponent<UIGradient>().Set(Color.white, Visuals.SampleLook.Simple ? Color.white : new Color(0.75f, 0.72f, 0.95f));
             Image body = Image(root, "Body", TextureFactory.RoundedRect, Color.white, true);
             Stretch(body.rectTransform);
             body.gameObject.AddComponent<UIGradient>().Set(top, bottom);
