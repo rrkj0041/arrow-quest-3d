@@ -229,9 +229,9 @@ namespace ArrowQuest.Visuals
                     for (int x = 0; x < px; x++)
                     {
                         float dd = Mathf.Sqrt((x + 0.5f - half) * (x + 0.5f - half) + (y + 0.5f - half) * (y + 0.5f - half));
-                        float dotA = 1f - S(px * 0.045f, px * 0.075f, dd);
+                        float dotA = 1f - S(px * 0.075f, px * 0.115f, dd);
                         if (dotA <= 0f) continue;
-                        cols[(oy + y) * size + ox + x] = new Color32(178, 238, 255, (byte)(dotA * 215f));
+                        cols[(oy + y) * size + ox + x] = new Color32(214, 246, 255, (byte)(dotA * 255f));
                     }
                 return;
             }

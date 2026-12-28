@@ -149,8 +149,34 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        /// <summary>-halfTour N: plays level N, clears about 60% of its arrows, captures the board.</summary>
+        private IEnumerator RunHalf(GameManager g, int level)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.PlayLevel(level);
+            yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 15f);
+            yield return new WaitForSecondsRealtime(2.0f);
+            g.Puzzle.TapFilter = null;
+            yield return Frame("0_full");
+            int total = g.Puzzle.Board.Level.Pieces.Count, taps = 0, guard = 0;
+            while (taps < total * 0.6f && guard++ < 400 && g.Puzzle.Board != null)
+            {
+                foreach (int id in g.Puzzle.Board.FreeIds()) { g.Puzzle.TapArrow(id); taps++; break; }
+                yield return new WaitForSecondsRealtime(0.09f);
+            }
+            yield return new WaitForSecondsRealtime(2.0f);
+            yield return Frame("1_half");
+            Application.Quit();
+        }
+
         private IEnumerator Run(GameManager g)
         {
+            string[] ha = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < ha.Length - 1; i++)
+                if (ha[i] == "-halfTour" && int.TryParse(ha[i + 1], out int hl)) { yield return RunHalf(g, hl); yield break; }
             if (HasArg("-feelTour")) { yield return RunFeel(g); yield break; }
             if (HasArg("-megaTour"))
             {
