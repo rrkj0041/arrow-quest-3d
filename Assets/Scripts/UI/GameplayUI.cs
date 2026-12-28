@@ -138,7 +138,7 @@ namespace ArrowQuest.UI
                     three[i].Background.sprite = TextureFactory.ButtonShape;
                     three[i].Background.type = Image.Type.Sliced;
                     var gr = three[i].Background.GetComponent<UIGradient>();
-                    if (gr != null) gr.Set(new Color(1f, 0.97f, 0.88f), new Color(0.93f, 0.82f, 0.60f));
+                    if (gr != null) gr.Set(Color.white, new Color(0.74f, 0.87f, 1f));
                     three[i].Icon.color = ic[i];
                     UIFactory.Place(three[i].Icon.rectTransform, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(88f, 88f));
                     if (three[i].Label != null) { three[i].Label.color = Color.white; }

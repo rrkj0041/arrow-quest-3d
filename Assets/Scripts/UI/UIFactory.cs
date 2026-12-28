@@ -210,19 +210,28 @@ namespace ArrowQuest.UI
             if (!Visuals.SampleLook.Enabled || bg == null) return;
             Transform parent = bg.transform.parent;
             bool simple = Visuals.SampleLook.Simple;
-            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, simple ? new Color(0.36f, 0.62f, 0.98f, 1f) : new Color(0.62f, 0.92f, 1f, 0.95f), true);
+            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, simple ? new Color(1f, 1f, 1f, 0.95f) : new Color(0.62f, 0.92f, 1f, 0.95f), true);
             border.transform.SetSiblingIndex(bg.transform.GetSiblingIndex());
             RectTransform br = border.rectTransform, r = bg.rectTransform;
             br.anchorMin = r.anchorMin; br.anchorMax = r.anchorMax; br.pivot = r.pivot;
             br.anchoredPosition = r.anchoredPosition; br.sizeDelta = r.sizeDelta + new Vector2(8f, 8f);
             if (r.anchorMin != r.anchorMax) { br.offsetMin = r.offsetMin - new Vector2(4f, 4f); br.offsetMax = r.offsetMax + new Vector2(4f, 4f); }
             bg.color = Color.white;
-            if (simple) { var sg = bg.GetComponent<UIGradient>() ?? bg.gameObject.AddComponent<UIGradient>(); sg.Set(new Color(1f, 0.97f, 0.88f), new Color(0.95f, 0.84f, 0.62f)); }
+            if (simple) { var sg = bg.GetComponent<UIGradient>() ?? bg.gameObject.AddComponent<UIGradient>(); sg.Set(new Color(0.47f, 0.78f, 1f), new Color(0.16f, 0.43f, 0.9f)); }
             else if (bg.GetComponent<UIGradient>() == null) bg.gameObject.AddComponent<UIGradient>().Set(new Color(0.40f, 0.30f, 0.86f), new Color(0.13f, 0.09f, 0.45f));
             Image shine = Image(bg.transform, "Shine", TextureFactory.RoundedRect, new Color(1f, 1f, 1f, 0.20f), true);
             RectTransform sr = shine.rectTransform;
             sr.anchorMin = new Vector2(0f, 0.5f); sr.anchorMax = new Vector2(1f, 1f);
             sr.offsetMin = new Vector2(8f, 0f); sr.offsetMax = new Vector2(-8f, -5f);
+        }
+
+        /// <summary>Sample look: white glass edge around a button.</summary>
+        private static void AddGlassEdge(RectTransform rt)
+        {
+            if (!Visuals.SampleLook.Simple) return;
+            var o = rt.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            o.effectColor = new Color(1f, 1f, 1f, 0.9f);
+            o.effectDistance = new Vector2(3f, -3f);
         }
 
         /// <summary>Rounded glossy card with border, like the reference victory panel.</summary>
@@ -261,6 +270,7 @@ namespace ArrowQuest.UI
             button.colors = cb;
             if (onClick != null) button.onClick.AddListener(() => onClick());
             rt.gameObject.AddComponent<UIButtonFx>();
+            AddGlassEdge(rt);
 
             var handle = rt.gameObject.AddComponent<UIButton>();
             handle.Button = button;
@@ -298,6 +308,7 @@ namespace ArrowQuest.UI
             button.targetGraphic = bg;
             if (onClick != null) button.onClick.AddListener(() => onClick());
             rt.gameObject.AddComponent<UIButtonFx>();
+            AddGlassEdge(rt);
 
             var handle = rt.gameObject.AddComponent<UIButton>();
             handle.Button = button;

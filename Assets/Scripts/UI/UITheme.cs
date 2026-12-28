@@ -17,7 +17,7 @@ namespace ArrowQuest.UI
         public static Color PanelBottom => Visuals.SampleLook.Enabled ? (Visuals.SampleLook.BoardMode == 1 ? new Color(0.10f, 0.24f, 0.70f) : new Color(0.18f, 0.12f, 0.58f)) : new Color(0.22f, 0.46f, 0.92f);
         public static Color PanelBorder => Visuals.SampleLook.Enabled ? (Visuals.SampleLook.BoardMode == 1 ? new Color(0.80f, 0.93f, 1.00f) : new Color(0.62f, 0.95f, 1.00f)) : new Color(0.90f, 0.97f, 1.00f);
         /// <summary>Text colour on HUD plates: warm brown on the cream plates of the open board look, white otherwise.</summary>
-        public static Color PlateText => Visuals.SampleLook.Simple ? new Color(0.45f, 0.20f, 0.05f) : Color.white;
+        public static Color PlateText => Visuals.SampleLook.Simple ? Color.white : Color.white;
         public static readonly Color PanelDark = new Color(0.06f, 0.16f, 0.40f, 0.88f);
         public static readonly Color Ribbon = new Color(1.00f, 0.55f, 0.15f);
 
