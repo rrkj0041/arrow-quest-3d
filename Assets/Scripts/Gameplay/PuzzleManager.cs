@@ -210,7 +210,7 @@ namespace ArrowQuest.Gameplay
             // Sample open look: one flat, matte style for every level (no glow layers), thicker on bigger boards.
             if (_sample && !Skin.Ribbon && SampleLook.BoardMode == 1 && Board != null)
             {
-                st.Thickness = Skin.Thickness * Mathf.Clamp(2.1f + (Board.N - 20) * 0.012f, 2.1f, 3.0f);
+                st.Thickness = Skin.Thickness * Mathf.Clamp(1.9f + (Board.N - 20) * 0.011f, 1.9f, 2.7f);
                 st.Flat = 0.5f;
                 st.Head = Colorblind ? (id % _arrowMats.Length) % 6 : 6;
                 return st;
