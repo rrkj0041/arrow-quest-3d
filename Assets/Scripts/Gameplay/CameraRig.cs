@@ -59,7 +59,7 @@ namespace ArrowQuest.Gameplay
             float vHalf = _cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
             float hHalf = Mathf.Atan(Mathf.Tan(vHalf) * _lastAspect);
             // Board half extents plus a margin for the exit border and arrows leaving.
-            float halfW = _boardW * 0.5f + 1.1f;
+            float halfW = _boardW * 0.5f * 1.1f + 1.8f; // side margin so no arrow touches the screen edge
             float halfD = _boardH * 0.5f + 1.1f;
             float pitch = BoardPitch * Mathf.Deg2Rad;
             float distW = halfW / Mathf.Tan(hHalf);
