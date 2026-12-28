@@ -134,6 +134,7 @@ namespace ArrowQuest.Snake
             var order = new List<int>(); for (int i = 0; i < shapes.Length; i++) order.Add(i);
             new SnakeRandom(Seed((level - 1) / shapes.Length * 31L, 7)).Shuffle(order);
             bool dense = minFill > 0.12;
+            if (ShapeLibrary.UseObjectMasks && level > 3 && minFill < 0.32) minFill = 0.32; // sample: pictures fill the board well
             (string, ShapeTest, int, bool[,]) best = default;
             int bestCount = -1;
             for (int tries = 0; ; tries++)

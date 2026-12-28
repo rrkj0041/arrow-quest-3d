@@ -873,11 +873,13 @@ namespace ArrowQuest.Gameplay
             int n = Board.N;
             float height = Mathf.Clamp(n * 0.16f, 1.4f, 6f);
             Texture2D polTex = PolaroidFor(lv);
-            Mesh mesh = polTex != null ? PolaroidQuad(n) : PictureModel.Build(lv, n, height);
+            Texture2D objTex = polTex != null ? Resources.Load<Texture2D>("ArrowQuest/obj_" + PolaroidSlug(lv)) : null;
+            float objAr = objTex != null ? (float)objTex.width / objTex.height : 1f;
+            Mesh mesh = polTex != null ? (objTex != null ? ObjectQuad(n, objAr) : PolaroidQuad(n, 1f)) : PictureModel.Build(lv, n, height);
             _owned.Add(mesh);
             Color baseCol = PictureColor(lv);
             Material top = _materials.Lit(baseCol, 0.15f, 0.9f, "picturetop");
-            if (polTex != null) { top = new Material(_materials.Transparent(Color.white, null, "polbase")) { mainTexture = polTex }; _owned.Add(top); }
+            if (polTex != null) { top = new Material(_materials.Transparent(Color.white, null, "polbase")) { mainTexture = objTex != null ? objTex : polTex }; _owned.Add(top); }
             _model = new GameObject("PictureModel");
             _model.transform.SetParent(_boardRoot, false);
             _model.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -919,6 +921,14 @@ namespace ArrowQuest.Gameplay
             }
             Haptics.Success();
 
+            // The object sat exactly on the board; now put the same picture into its polaroid frame (object stays the same size).
+            if (objTex != null)
+            {
+                Mesh pm = PolaroidQuad(n, objAr); _owned.Add(pm);
+                _model.GetComponent<MeshFilter>().sharedMesh = pm;
+                mr.sharedMaterial.mainTexture = polTex;
+            }
+
             // 2) Fly up towards the camera, turned to face it, into the space above the victory panel.
             ComputeShowcasePose(n);
             Vector3 p0 = _model.transform.position;
@@ -958,11 +968,33 @@ namespace ArrowQuest.Gameplay
             return PolSlug.TryGetValue(name ?? "", out string slug) ? Resources.Load<Texture2D>("ArrowQuest/pol_" + slug) : null;
         }
 
-        private static Mesh PolaroidQuad(int n)
+        private static string PolaroidSlug(SnakeLevel lv)
         {
-            float w = n * 0.72f * 0.5f, h = n * 0.864f * 0.5f;
-            var m = new Mesh { name = "Polaroid" };
+            string name = lv.PictureName;
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-forcePic") name = args[i + 1];
+            return PolSlug.TryGetValue(name ?? "", out string slug) ? slug : null;
+        }
+
+        /// <summary>Quad of the cropped object picture, as big and as placed as its board (long side = n cells).</summary>
+        private static Mesh ObjectQuad(int n, float ar)
+        {
+            float w = (ar >= 1f ? n : n * ar) * 0.5f, h = (ar >= 1f ? n / ar : n) * 0.5f;
+            var m = new Mesh { name = "ObjectOnBoard" };
             m.vertices = new[] { new Vector3(-w, 0, -h), new Vector3(-w, 0, h), new Vector3(w, 0, h), new Vector3(w, 0, -h) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+            m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Polaroid (512x614 texture, picture window centre at 256,256 from the top) sized so its object keeps the board size.</summary>
+        private static Mesh PolaroidQuad(int n, float ar)
+        {
+            float k = n / (452f * 0.96f);
+            float x0 = -256f * k, x1 = 256f * k, zTop = 256f * k, zBot = -358f * k;
+            var m = new Mesh { name = "Polaroid" };
+            m.vertices = new[] { new Vector3(x0, 0, zBot), new Vector3(x0, 0, zTop), new Vector3(x1, 0, zTop), new Vector3(x1, 0, zBot) };
             m.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
             m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
             m.RecalculateNormals(); m.RecalculateBounds();
