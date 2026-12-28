@@ -182,6 +182,7 @@ namespace ArrowQuest.Core
 
         public void OpenWorldSelect()
         {
+            if (SampleLook.Simple) { OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             UI.Tutorial.CancelLesson();
             State.Set(GameState.WorldSelect);
             Map.Hide();
@@ -192,6 +193,7 @@ namespace ArrowQuest.Core
         /// <summary>Opens the 3D map of a world at a stage (-1 = the stage of the player's next level there).</summary>
         public void OpenLevelSelect(int world, int stage = -1)
         {
+            if (SampleLook.Simple) { OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             ResumeTime();
             if (!Progress.IsWorldUnlocked(world))
             {

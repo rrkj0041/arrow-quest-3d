@@ -1015,12 +1015,12 @@ namespace ArrowQuest.Gameplay
             Camera cam = _rig.Camera;
             Transform ct = cam.transform;
             // A point on the ray through the upper part of the screen, a bit in front of the board.
-            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.76f, 0f));
+            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.805f, 0f));
             float dist = Vector3.Distance(ct.position, _boardRoot.position) * 0.6f;
             _showcasePos = ray.GetPoint(dist);
             float viewH = 2f * dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float viewW = viewH * cam.aspect;
-            float target = Mathf.Min(viewW * 0.55f, viewH * 0.3f);
+            float target = Mathf.Min(viewW * 0.52f, viewH * 0.27f);
             float k = target / Mathf.Max(1f, n);
             _showcaseScale = new Vector3(k, k, k);
             // Model "up" (its top face) points at the camera; model "forward" (picture top) stays screen-up.
