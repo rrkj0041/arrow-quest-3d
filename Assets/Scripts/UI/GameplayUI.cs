@@ -134,13 +134,21 @@ namespace ArrowQuest.UI
                 Color[] ic = { new Color(1f, 0.66f, 0.05f), new Color(0.15f, 0.48f, 1f), new Color(0.95f, 0.30f, 0.42f), new Color(0.62f, 0.32f, 0.95f) };
                 for (int i = 0; i < 4; i++)
                 {
-                    UIFactory.Place(three[i].Rect, new Vector2(sx[i], 0f), new Vector2(0f, 150f), new Vector2(150f, 150f));
+                    UIFactory.Place(three[i].Rect, new Vector2(sx[i], 0f), new Vector2(0f, 150f), new Vector2(172f, 172f));
                     three[i].Background.sprite = TextureFactory.ButtonShape;
                     three[i].Background.type = Image.Type.Sliced;
                     var gr = three[i].Background.GetComponent<UIGradient>();
                     if (gr != null) gr.Set(Color.white, new Color(0.74f, 0.87f, 1f));
-                    three[i].Icon.color = ic[i];
-                    UIFactory.Place(three[i].Icon.rectTransform, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(88f, 88f));
+                    string[] iconNames = { "icon_hint", "icon_auto", "icon_eraser", "icon_whoosh" };
+                    Texture2D itex = Resources.Load<Texture2D>("ArrowQuest/" + iconNames[i]);
+                    if (itex != null)
+                    {
+                        three[i].Icon.sprite = Sprite.Create(itex, new Rect(0, 0, itex.width, itex.height), new Vector2(0.5f, 0.5f), 100f);
+                        three[i].Icon.color = Color.white;
+                        three[i].Icon.preserveAspect = true;
+                    }
+                    else three[i].Icon.color = ic[i];
+                    UIFactory.Place(three[i].Icon.rectTransform, new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(118f, 118f));
                     if (three[i].Label != null) { three[i].Label.color = Color.white; }
                 }
                 if (_wand.Label != null) _wand.Label.text = ShopManager.WhooshName;

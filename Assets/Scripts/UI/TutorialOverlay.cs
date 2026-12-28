@@ -37,7 +37,7 @@ namespace ArrowQuest.UI
         protected override void Build()
         {
             _bubble = UIFactory.Rect("Bubble", Root);
-            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -470f), new Vector2(900f, 200f));
+            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(900f, 170f));
             Image bg = UIFactory.Image(_bubble, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
