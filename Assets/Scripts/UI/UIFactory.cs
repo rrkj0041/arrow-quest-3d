@@ -44,6 +44,7 @@ namespace ArrowQuest.UI
         public static AudioManager Audio;
         private Vector3 _baseScale = Vector3.one;
         private bool _pressed;
+        private float _k = 1f, _vel;
         private Button _button;
 
         private void Awake()
@@ -57,6 +58,7 @@ namespace ArrowQuest.UI
             if (_button != null && !_button.interactable) return;
             _pressed = true;
             Audio?.Play(Sfx.Click);
+            Gameplay.Haptics.Light();
         }
 
         public void OnPointerUp(PointerEventData eventData) => _pressed = false;
@@ -64,13 +66,19 @@ namespace ArrowQuest.UI
 
         private void Update()
         {
-            Vector3 target = _pressed ? _baseScale * 0.92f : _baseScale;
-            transform.localScale = Vector3.Lerp(transform.localScale, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 25f));
+            // Spring: squashes on press, overshoots a little on release.
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+            float target = _pressed ? 0.90f : 1f;
+            _vel += (target - _k) * 520f * dt;
+            _vel *= Mathf.Exp(-15f * dt);
+            _k += _vel * dt;
+            transform.localScale = _baseScale * _k;
         }
 
         private void OnDisable()
         {
             _pressed = false;
+            _k = 1f; _vel = 0f;
             transform.localScale = _baseScale;
         }
     }
@@ -114,6 +122,23 @@ namespace ArrowQuest.UI
                     }
                     if (builtin != null) _font = TMP_FontAsset.CreateFontAsset(builtin);
                     if (_font == null) Debug.LogError("[ArrowQuest] No TextMeshPro font available. Import TMP Essential Resources (Window > TextMeshPro).");
+                }
+                if (_font != null)
+                {
+                    try
+                    {
+                        Font ttf = Resources.Load<Font>("Fonts/LilitaOne-Regular");
+                        if (ttf != null)
+                        {
+                            TMP_FontAsset round = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
+                            if (round != null)
+                            {
+                                round.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { _font };
+                                _font = round;
+                            }
+                        }
+                    }
+                    catch (Exception e) { Debug.LogWarning("[ArrowQuest] Rounded font unavailable: " + e.Message); }
                 }
                 return _font;
             }

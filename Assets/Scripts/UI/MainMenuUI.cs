@@ -119,10 +119,10 @@ namespace ArrowQuest.UI
                          : streak > 0 ? $"DAILY  •  {streak} DAY STREAK" : "DAILY CHALLENGE");
             bool taOpen = Progression.TimeAttackSession.IsUnlocked(Game.Data.HighestUnlockedLevel);
             _timeAttack.SetText(taOpen ? (Game.Data.TimeAttackBest > 0 ? $"TIME ATTACK  {Game.Data.TimeAttackBest}" : "TIME ATTACK") : $"LEVEL {Progression.TimeAttackSession.UnlockLevel + 1}+");
-            _timeAttack.Background.color = taOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            _timeAttack.Background.color = taOpen ? Color.white : new Color(0.55f, 0.62f, 0.85f, 0.85f);
             bool wkOpen = Progression.WeeklyEventManager.IsUnlocked(Game.Data.HighestUnlockedLevel);
             _weekly.SetText(wkOpen ? $"WEEKLY  {Game.Weekly.Cleared}/{Progression.WeeklyEventManager.LevelsPerWeek}" : $"LEVEL {Progression.WeeklyEventManager.UnlockLevel + 1}+");
-            _weekly.Background.color = wkOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            _weekly.Background.color = wkOpen ? Color.white : new Color(0.55f, 0.62f, 0.85f, 0.85f);
             RefreshBadges();
             RefreshSound();
         }

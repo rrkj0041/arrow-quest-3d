@@ -249,7 +249,7 @@ namespace ArrowQuest.UI
 
         private void Update()
         {
-            if (Tutorial != null) Tutorial.SetSuppressed(AnyPopupOpen);
+            if (Tutorial != null) Tutorial.SetSuppressed(AnyPopupOpen || CurrentScreen == Retry);
             if (_spinner != null && _fader.gameObject.activeSelf) _spinner.Rotate(0f, 0f, -180f * Time.unscaledDeltaTime);
         }
 

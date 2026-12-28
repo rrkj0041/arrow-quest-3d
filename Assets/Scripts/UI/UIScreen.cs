@@ -79,11 +79,14 @@ namespace ArrowQuest.UI
         private IEnumerator AnimateIn()
         {
             float from = Group.alpha;
-            if (PopTarget != null) PopTarget.localScale = Vector3.one * 0.85f;
-            yield return Tween.Run(0.25f, Ease.OutCubic, k =>
+            RectTransform pop = PopTarget;
+            if (pop != null) pop.localScale = Vector3.one * 0.78f;
+            yield return Tween.Run(0.34f, Ease.OutBack, k =>
             {
-                Group.alpha = Mathf.Lerp(from, 1f, k);
+                Group.alpha = Mathf.Lerp(from, 1f, Mathf.Clamp01(k * 1.6f));
+                if (pop != null) pop.localScale = Vector3.one * Mathf.LerpUnclamped(0.78f, 1f, k);
             });
+            if (pop != null) pop.localScale = Vector3.one;
             _anim = null;
         }
 
@@ -97,8 +100,7 @@ namespace ArrowQuest.UI
 
         protected virtual void Update()
         {
-            if (PopTarget != null && IsVisible && PopTarget.localScale.x < 0.999f)
-                PopTarget.localScale = Vector3.one * Mathf.Min(1f, Mathf.Lerp(PopTarget.localScale.x, 1.02f, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f)));
+            // pop-in is driven by AnimateIn (with a small overshoot)
         }
     }
 }

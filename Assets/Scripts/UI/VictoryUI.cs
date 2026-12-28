@@ -55,7 +55,7 @@ namespace ArrowQuest.UI
 
             // The panel sits low so the 3D picture model can be admired above it.
             _panel = UIFactory.Panel(Root, new Vector2(900f, 1060f), UITheme.PanelTop, UITheme.PanelBottom);
-            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(900f, 1060f));
+            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -395f), new Vector2(900f, 1060f));
             PopTarget = _panel;
 
             Image ribbon = UIFactory.Image(_panel, "Ribbon", TextureFactory.RoundedRect, Color.white, true);
@@ -71,7 +71,7 @@ namespace ArrowQuest.UI
             _sub = UIFactory.Text(_panel, "", UITheme.FontBody, Color.white);
             UIFactory.Place(_sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(800f, 64f));
             _rewardText = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
-            _rewardText.enableAutoSizing = true; _rewardText.fontSizeMin = 22f; _rewardText.fontSizeMax = 38f;
+            _rewardText.enableAutoSizing = true; _rewardText.fontSizeMin = 28f; _rewardText.fontSizeMax = 46f;
             UIFactory.Place(_rewardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -585f), new Vector2(800f, 230f));
             _extra = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.Gold);
             UIFactory.Place(_extra.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -726f), new Vector2(800f, 48f));
@@ -188,9 +188,12 @@ namespace ArrowQuest.UI
                 s.sprite = TextureFactory.StarSprite;
                 Game.Audio.Play(Sfx.Star, 1f, 1f + i * 0.12f);
                 Haptics.Light();
+                if (i == 0) UIConfetti.Burst(Root, new Vector2(0f, 120f), 40);
                 yield return Tween.Run(0.28f, Ease.OutBack, k => s.transform.localScale = Vector3.one * Mathf.LerpUnclamped(2f, 1f, k));
                 yield return new WaitForSecondsRealtime(0.08f);
             }
+            if (stars >= 3) { UIConfetti.Burst(Root, new Vector2(0f, 120f), 70); Haptics.Success(); }
+            else Haptics.Medium();
             if (gained > 0)
             {
                 Vector2 from = RectTransformUtility.WorldToScreenPoint(null, _panel.position);

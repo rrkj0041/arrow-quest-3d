@@ -53,9 +53,9 @@ namespace ArrowQuest.UI
             TextMeshProUGUI head = UIFactory.Heading(panel, "OUT OF LIVES", UITheme.FontTitle, UITheme.Heading);
             UIFactory.Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(760f, 110f));
             Image icon = UIFactory.Image(panel, "Icon", TextureFactory.Icon("heart"), UITheme.Red);
-            UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(150f, 150f));
+            UIFactory.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -265f), new Vector2(190f, 190f));
             _info = UIFactory.Text(panel, "", UITheme.FontBody, Color.white, TextAlignmentOptions.Center, false);
-            UIFactory.Place(_info.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -390f), new Vector2(720f, 90f));
+            UIFactory.Place(_info.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -410f), new Vector2(720f, 80f));
 
             _coinHeart = UIFactory.Button(panel, $"CONTINUE  {ShopManager.FullLivesPrice} coins", UITheme.Green, new Vector2(660f, 130f), () => Game.ReviveFullWithCoins(), "heart", 42f);
             UIFactory.Place(_coinHeart.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 400f), new Vector2(660f, 130f));
