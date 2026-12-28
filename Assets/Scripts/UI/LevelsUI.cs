@@ -46,7 +46,7 @@ namespace ArrowQuest.UI
             _scroll.scrollSensitivity = 40f;
         }
 
-        private string ObjectName(int level)
+        internal static string ObjectName(int level)
         {
             if (_names.TryGetValue(level, out string n)) return n;
             LevelTag tag = LevelTags.Of(level);
@@ -56,7 +56,7 @@ namespace ArrowQuest.UI
             return n;
         }
 
-        private static Sprite SpriteFor(string slug)
+        internal static Sprite SpriteFor(string slug)
         {
             if (slug == null) return null;
             if (_sprites.TryGetValue(slug, out Sprite s)) return s;

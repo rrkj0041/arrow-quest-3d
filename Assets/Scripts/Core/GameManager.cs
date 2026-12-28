@@ -187,7 +187,7 @@ namespace ArrowQuest.Core
             _s.Rig.SnapNext(); // the map lives far away from the valley: cut, don't fly
             _s.Rig.ShowMenuShot(Vector3.zero);
             Ads.SetContext(AdPlacementContext.MainMenu);
-            UI.ShowScreen(UI.MainMenu);
+            UI.ShowScreen(SampleLook.Simple ? (UIScreen)UI.PathScreen : UI.MainMenu);
             OfferDailyReward();
         }
 
@@ -772,6 +772,15 @@ namespace ArrowQuest.Core
             }
             UI.Toast(r == DailyClaimResult.ClockMovedBackwards ? "Your device date looks wrong" : "Already claimed today. Come back tomorrow!");
             return 0;
+        }
+
+        public bool ClaimPathGift(string key, int coins)
+        {
+            TransactionResult r = Currency.Earn(coins, CoinSource.Milestone, key);
+            if (r != TransactionResult.Ok) return false;
+            Audio.Play(Sfx.Coin);
+            _s.Save.SaveNow();
+            return true;
         }
 
         public bool ClaimChest(int world, int chest)

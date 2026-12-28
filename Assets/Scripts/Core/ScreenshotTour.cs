@@ -189,6 +189,21 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        private IEnumerator RunPath(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.Data.HighestUnlockedLevel = 22;
+            for (int i = 1; i <= 21; i++) g.Data.LevelStars[i] = 1 + (i * 7) % 3;
+            g.OpenMainMenu();
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (g.UI.AnyPopupOpen) g.UI.ClosePopup(g.UI.DailyReward);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Frame("0_path");
+            Application.Quit();
+        }
         private IEnumerator RunLevelsList(GameManager g)
         {
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
@@ -207,6 +222,7 @@ namespace ArrowQuest.Core
 
         private IEnumerator Run(GameManager g)
         {
+            if (HasArg("-pathTour")) { yield return RunPath(g); yield break; }
             if (HasArg("-dailyTour")) { yield return RunDaily(g); yield break; }
             if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();
