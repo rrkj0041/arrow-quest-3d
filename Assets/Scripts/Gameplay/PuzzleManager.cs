@@ -956,6 +956,7 @@ namespace ArrowQuest.Gameplay
             { "Apple", "apple" }, { "Hammer", "hammer" }, { "Banana", "banana" }, { "Carrot", "carrot" }, { "Pear", "pear" }, { "Cherries", "cherries" },
             { "Mushroom", "mushroom" }, { "Donut", "donut" }, { "Pumpkin", "pumpkin" }, { "Cupcake", "cupcake" }, { "Ice cream", "icecream" },
             { "Gift", "gift" }, { "Balloon", "balloon" }, { "Crown", "crown" }, { "Key", "key" }, { "Cup", "cup" }, { "Bell", "bell" },
+            { "Lighthouse", "lighthouse" }, { "Sailboat", "sailboat" }, { "Flower", "flower" }, { "Anchor", "anchor" }, { "Moon", "moon" }, { "Umbrella", "umbrella" }, { "Guitar", "guitar" }, { "Cactus", "cactus" }, { "Spiral", "spiral" }, { "Ring", "ring" }, { "Gear", "gear" }, { "Squircle", "cushion" },
             { "House", "house" }, { "Acorn", "acorn" }, { "Cat", "cat" }, { "Bear", "bear" }, { "Snail", "snail" }, { "Butterfly", "butterfly" }, { "Rocket", "rocket" }, { "Fish", "fish" },
             { "Star", "star" }, { "Gem", "gem" }, { "Trophy", "trophy" }, { "Light bulb", "bulb" }, { "Heart", "heart" }, { "Diamond", "diamond" }, { "Tree", "tree" },
         };
@@ -967,18 +968,18 @@ namespace ArrowQuest.Gameplay
             string name = lv.PictureName;
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-forcePic") name = args[i + 1];
-            return PolSlug.TryGetValue(name ?? "", out string slug) ? Resources.Load<Texture2D>("ArrowQuest/pol_" + slug) : null;
+            return PolSlug.TryGetValue(ArrowQuest.Snake.ShapeLibrary.ObjectKey(name) ?? "", out string slug) ? Resources.Load<Texture2D>("ArrowQuest/pol_" + slug) : null;
         }
 
         /// <summary>Slug of the rendered object for a picture name (null if it has none).</summary>
-        public static string SlugOf(string pictureName) => PolSlug.TryGetValue(pictureName ?? "", out string s) ? s : null;
+        public static string SlugOf(string pictureName) => PolSlug.TryGetValue(ArrowQuest.Snake.ShapeLibrary.ObjectKey(pictureName) ?? "", out string s) ? s : null;
 
         private static string PolaroidSlug(SnakeLevel lv)
         {
             string name = lv.PictureName;
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-forcePic") name = args[i + 1];
-            return PolSlug.TryGetValue(name ?? "", out string slug) ? slug : null;
+            return PolSlug.TryGetValue(ArrowQuest.Snake.ShapeLibrary.ObjectKey(name) ?? "", out string slug) ? slug : null;
         }
 
         /// <summary>Quad of the cropped object picture, as big and as placed as its board (long side = n cells).</summary>

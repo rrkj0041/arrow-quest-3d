@@ -80,8 +80,18 @@ namespace ArrowQuest.Snake
         public static bool UseObjectMasks;
         private static readonly Dictionary<string, ShapeTest> _objTests = new Dictionary<string, ShapeTest>();
 
+        /// <summary>Generated shapes with a number in their name (Gear (7 teeth), Ring of 9) share one object picture.</summary>
+        public static string ObjectKey(string name)
+        {
+            if (name == null) return null;
+            if (name.StartsWith("Gear")) return "Gear";
+            if (name.StartsWith("Ring of")) return "Ring";
+            return name;
+        }
+
         public static bool TryObject(string name, out ShapeTest test)
         {
+            name = ObjectKey(name);
             test = null;
             if (!UseObjectMasks || name == null || !ObjectMasks.Data.TryGetValue(name, out string[] rows)) return false;
             if (_objTests.TryGetValue(name, out test)) return true;
