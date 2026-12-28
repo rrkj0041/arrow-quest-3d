@@ -872,10 +872,12 @@ namespace ArrowQuest.Gameplay
             SnakeLevel lv = Board.Level;
             int n = Board.N;
             float height = Mathf.Clamp(n * 0.16f, 1.4f, 6f);
-            Mesh mesh = PictureModel.Build(lv, n, height);
+            Texture2D polTex = PolaroidFor(lv);
+            Mesh mesh = polTex != null ? PolaroidQuad(n) : PictureModel.Build(lv, n, height);
             _owned.Add(mesh);
             Color baseCol = PictureColor(lv);
             Material top = _materials.Lit(baseCol, 0.15f, 0.9f, "picturetop");
+            if (polTex != null) { top = new Material(_materials.Transparent(Color.white, null, "polbase")) { mainTexture = polTex }; _owned.Add(top); }
             _model = new GameObject("PictureModel");
             _model.transform.SetParent(_boardRoot, false);
             _model.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -903,7 +905,7 @@ namespace ArrowQuest.Gameplay
                 float k = Mathf.Clamp01(t);
                 SetAlpha(_pictureMat, Mathf.SmoothStep(0f, 0.6f, k));
                 float s = Ease.OutBack(k);
-                _model.transform.localScale = new Vector3(1f, Mathf.Max(0.01f, s), 1f);
+                _model.transform.localScale = polTex != null ? Vector3.one * Mathf.Max(0.01f, s) : new Vector3(1f, Mathf.Max(0.01f, s), 1f);
                 _revealLight.intensity = 3f * Mathf.Sin(k * Mathf.PI);
                 yield return null;
             }
@@ -936,6 +938,35 @@ namespace ArrowQuest.Gameplay
             _showcase = true;
             StartCoroutine(Showcase());
             SessionFinished?.Invoke(true);
+        }
+
+        private static readonly Dictionary<string, string> PolSlug = new Dictionary<string, string>
+        {
+            { "Apple", "apple" }, { "Hammer", "hammer" }, { "Banana", "banana" }, { "Carrot", "carrot" }, { "Pear", "pear" }, { "Cherries", "cherries" },
+            { "Mushroom", "mushroom" }, { "Donut", "donut" }, { "Pumpkin", "pumpkin" }, { "Cupcake", "cupcake" }, { "Ice cream", "icecream" },
+            { "Gift", "gift" }, { "Balloon", "balloon" }, { "Crown", "crown" }, { "Key", "key" }, { "Cup", "cup" }, { "Bell", "bell" },
+            { "Star", "star" }, { "Gem", "gem" }, { "Trophy", "trophy" }, { "Light bulb", "bulb" },
+        };
+
+        /// <summary>Sample open look: a rendered picture on a taped polaroid for shapes that have one (null = the old 3D model).</summary>
+        private static Texture2D PolaroidFor(SnakeLevel lv)
+        {
+            if (!SampleLook.Simple) return null;
+            string name = lv.PictureName;
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-forcePic") name = args[i + 1];
+            return PolSlug.TryGetValue(name ?? "", out string slug) ? Resources.Load<Texture2D>("ArrowQuest/pol_" + slug) : null;
+        }
+
+        private static Mesh PolaroidQuad(int n)
+        {
+            float w = n * 0.72f * 0.5f, h = n * 0.864f * 0.5f;
+            var m = new Mesh { name = "Polaroid" };
+            m.vertices = new[] { new Vector3(-w, 0, -h), new Vector3(-w, 0, h), new Vector3(w, 0, h), new Vector3(w, 0, -h) };
+            m.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+            m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         private static Color PictureColor(SnakeLevel lv)
