@@ -267,7 +267,7 @@ namespace ArrowQuest.UI
             }
             else
             {
-                _title.text = "LEVEL " + b.Level.Level;
+                _title.text = Game.MegaName != null ? Game.MegaName : "LEVEL " + b.Level.Level;
                 string area = Game.AreaTheme(LevelCatalog.AreaOf(b.Level.Level)).Title;
                 _subtitle.text = area;
             }

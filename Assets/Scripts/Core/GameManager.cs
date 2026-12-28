@@ -248,8 +248,11 @@ namespace ArrowQuest.Core
         public void PlayDenseSample() => PlayLevel(845);
 
         /// <summary>Sample app only: a huge picture board (index 0 to 2: 64, 80 or 96 cells wide) played with pan and zoom.</summary>
+        public string MegaName;
+
         public void PlayMega(int index)
         {
+            MegaName = new[] { "BIG 246", "HUGE 467", "GIANT 676" }[Mathf.Clamp(index, 0, 2)];
             EndTimeAttack(false);
             Mode = PlayMode.Level;
             CurrentTag = LevelTag.None;
@@ -258,6 +261,7 @@ namespace ArrowQuest.Core
 
         public void PlayLevel(int level)
         {
+            MegaName = null;
             EndTimeAttack(false);
             Mode = PlayMode.Level;
             CurrentTag = LevelTags.Of(level);

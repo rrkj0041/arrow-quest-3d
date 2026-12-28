@@ -71,9 +71,10 @@ namespace ArrowQuest.UI
             _sub = UIFactory.Text(_panel, "", UITheme.FontBody, Color.white);
             UIFactory.Place(_sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(800f, 64f));
             _rewardText = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
-            UIFactory.Place(_rewardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(800f, 180f));
+            _rewardText.enableAutoSizing = true; _rewardText.fontSizeMin = 22f; _rewardText.fontSizeMax = 38f;
+            UIFactory.Place(_rewardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -585f), new Vector2(800f, 230f));
             _extra = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.Gold);
-            UIFactory.Place(_extra.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -680f), new Vector2(800f, 60f));
+            UIFactory.Place(_extra.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -726f), new Vector2(800f, 48f));
 
             _next = UIFactory.Button(_panel, "NEXT", UITheme.Green, new Vector2(640f, 160f), () => Game.NextLevel(), "play", 64f);
             UIFactory.Place(_next.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(640f, 160f));

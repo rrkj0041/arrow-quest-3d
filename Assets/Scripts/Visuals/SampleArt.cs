@@ -222,6 +222,19 @@ namespace ArrowQuest.Visuals
         public static void PaintCell(Color32[] cols, int size, int ox, int oy, int px, bool dot)
         {
             float half = px * 0.5f, rad = px * 0.24f, inset = px * 0.07f;
+            if (SampleLook.Simple)
+            {
+                // Reference look: no tiles, only a small dot per cell.
+                for (int y = 0; y < px; y++)
+                    for (int x = 0; x < px; x++)
+                    {
+                        float dd = Mathf.Sqrt((x + 0.5f - half) * (x + 0.5f - half) + (y + 0.5f - half) * (y + 0.5f - half));
+                        float dotA = 1f - S(px * 0.045f, px * 0.075f, dd);
+                        if (dotA <= 0f) continue;
+                        cols[(oy + y) * size + ox + x] = new Color32(178, 238, 255, (byte)(dotA * 215f));
+                    }
+                return;
+            }
             for (int y = 0; y < px; y++)
                 for (int x = 0; x < px; x++)
                 {
