@@ -141,7 +141,7 @@ namespace ArrowQuest.UI
             var d = Game.Data;
             _stats.text =
                 $"Total stars: {d.TotalStars}\n" +
-                $"Levels cleared: {d.LevelStars.Count}/{LevelCatalog.TotalLevels}\n" +
+                $"Levels cleared: {d.LevelStars.Count}\n" +
                 $"3-star levels: {d.ThreeStarLevels}\n" +
                 $"Arrows cleared: {d.TotalArrowsCleared}\n" +
                 $"Daily challenges: {d.DailyChallengesCompleted} (best streak {d.BestDailyStreak})\n" +

@@ -59,8 +59,16 @@ namespace ArrowQuest.UI
                 Vector2 from = RectTransformUtility.WorldToScreenPoint(null, _claim.Rect.position);
                 UI.FlyCoins(from, _coins, 10, null, () => _coins.SetTarget(Game.Currency.Balance));
                 UI.Toast($"+{amount} coins!");
+                StartCoroutine(CloseSoon());
             }
             Refresh();
+        }
+
+        private System.Collections.IEnumerator CloseSoon()
+        {
+            // Let the coins fly to the counter, then close by itself.
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (gameObject.activeInHierarchy) UI.ClosePopup(this);
         }
 
         protected override void OnShow()

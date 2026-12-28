@@ -112,7 +112,7 @@ namespace ArrowQuest.UI
             int current = Game.Progress.CurrentLevel;
             int world = LevelCatalog.WorldOf(current);
             _continue.SetText("LEVEL " + current);
-            _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} cleared";
+            _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count} cleared";
             _stars.text = Game.Data.TotalStars.ToString();
             int streak = Game.DailyChallenge.CurrentStreak;
             _daily.SetText(Game.DailyChallenge.CompletedToday ? (streak > 1 ? $"DAILY DONE!  {streak} DAYS" : "DAILY DONE!")

@@ -192,6 +192,7 @@ namespace ArrowQuest.Core
         {
             if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();
+            if (HasArg("-colorblind")) g.SetColorblind(true);
             for (int i = 0; i < ha.Length - 1; i++)
                 if (ha[i] == "-halfTour" && int.TryParse(ha[i + 1], out int hl)) { yield return RunHalf(g, hl); yield break; }
             if (HasArg("-feelTour")) { yield return RunFeel(g); yield break; }

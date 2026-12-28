@@ -57,9 +57,36 @@ namespace ArrowQuest.Gameplay
             public int Head;
             public float Thickness, Flat;
             public bool Ribbon;
+            /// <summary>Head is bigger and lighter, tail ends in a darker round bulb, so the two ends never look alike.</summary>
+            public bool Contrast;
             /// <summary>Sample look: soft glow halo and white shine stripe (null = classic arrow).</summary>
             public Material GlowMat, ShineMat, HeadGlowMat, OutlineMat;
             public static Style Default => new Style { Head = 0, Thickness = 1f };
+        }
+
+        private Transform _tail;
+        private MeshRenderer _tailRenderer;
+        private bool _contrast;
+        private static readonly Dictionary<Material, Material> _lightMats = new Dictionary<Material, Material>();
+        private static readonly Dictionary<Material, Material> _darkMats = new Dictionary<Material, Material>();
+
+        private static Material Shade(Dictionary<Material, Material> cache, Material m, float toWhite, float toBlack)
+        {
+            if (m == null) return null;
+            if (cache.TryGetValue(m, out Material r) && r != null) return r;
+            r = new Material(m);
+            Color c = m.color;
+            r.color = toWhite > 0f ? Color.Lerp(c, Color.white, toWhite) : Color.Lerp(c, Color.black, toBlack);
+            cache[m] = r;
+            return r;
+        }
+
+        private void ApplyMat(Material m)
+        {
+            _renderer.sharedMaterial = m;
+            bool plain = _contrast && m == _normal;
+            _headRenderer.sharedMaterial = plain ? Shade(_lightMats, m, 0.5f, 0f) : m;
+            _tailRenderer.sharedMaterial = plain ? Shade(_darkMats, m, 0f, 0.45f) : m;
         }
 
         private float _radius = TubeRadius;
@@ -74,6 +101,7 @@ namespace ArrowQuest.Gameplay
             _normal = mat;
             _highlight = highlight;
             _tint = null;
+            _contrast = style.Contrast;
             _radius = TubeRadius * (style.Thickness > 0f ? style.Thickness : 1f) * (style.Ribbon ? 1.45f : 1f);
             _flat = style.Flat > 0f ? style.Flat : (style.Ribbon ? 0.32f : 0.85f);
             _path.Clear();
@@ -123,7 +151,16 @@ namespace ArrowQuest.Gameplay
                 _headRenderer = h.AddComponent<MeshRenderer>();
                 _headRenderer.shadowCastingMode = ShadowCastingMode.On;
                 _head = h.transform;
+                var tl = new GameObject("Tail");
+                tl.transform.SetParent(transform, false);
+                tl.AddComponent<MeshFilter>().sharedMesh = HeadMesh(1);
+                _tailRenderer = tl.AddComponent<MeshRenderer>();
+                _tailRenderer.shadowCastingMode = ShadowCastingMode.On;
+                _tail = tl.transform;
             }
+            _tail.gameObject.SetActive(_contrast);
+            _head.localScale = Vector3.one * (_contrast ? 1.4f : 1f);
+            _tail.localScale = Vector3.one * (_radius * 1.55f / 0.17f);
             _head.GetComponent<MeshFilter>().sharedMesh = HeadMesh(style.Head);
             SetupFancy(style);
             SetHighlight(false);
@@ -135,8 +172,7 @@ namespace ArrowQuest.Gameplay
         {
             _tint = m;
             Material use = m != null ? m : _normal;
-            _renderer.sharedMaterial = use;
-            _headRenderer.sharedMaterial = use;
+            ApplyMat(use);
             if (_fancy) { _glowRenderer.enabled = m == null; _headGlowRenderer.enabled = m == null; }
         }
 
@@ -149,8 +185,7 @@ namespace ArrowQuest.Gameplay
         public void SetHighlight(bool on)
         {
             Material m = on ? _highlight : (_tint != null ? _tint : _normal);
-            _renderer.sharedMaterial = m;
-            _headRenderer.sharedMaterial = m;
+            ApplyMat(m);
             if (_fancy) { bool g = !on && _tint == null; _glowRenderer.enabled = g; _headGlowRenderer.enabled = g; if (_outRenderer != null) _outRenderer.enabled = _tint == null; }
         }
 
@@ -174,6 +209,7 @@ namespace ArrowQuest.Gameplay
                 _headGlow.localPosition = end;
             }
             _head.localPosition = end;
+            _tail.localPosition = pts[0];
             _head.localRotation = Quaternion.LookRotation(tangent, Vector3.up);
         }
 

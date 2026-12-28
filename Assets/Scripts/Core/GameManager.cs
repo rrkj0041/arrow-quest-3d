@@ -161,11 +161,21 @@ namespace ArrowQuest.Core
             else
             {
                 OpenMainMenu();
-                if (DailyReward.CanClaim) UI.OpenPopup(UI.DailyReward);
             }
         }
 
         // ------------------------------------------------------------------ Navigation
+        private string _dailyOfferedDay;
+
+        /// <summary>Opens the daily reward by itself the first time the menu is shown on a new day.</summary>
+        private void OfferDailyReward()
+        {
+            string day = System.DateTime.Now.ToString("yyyyMMdd");
+            if (_dailyOfferedDay == day || !DailyReward.CanClaim) return;
+            _dailyOfferedDay = day;
+            UI.OpenPopup(UI.DailyReward);
+        }
+
         public void OpenMainMenu()
         {
             ResumeTime();
@@ -178,6 +188,7 @@ namespace ArrowQuest.Core
             _s.Rig.ShowMenuShot(Vector3.zero);
             Ads.SetContext(AdPlacementContext.MainMenu);
             UI.ShowScreen(UI.MainMenu);
+            OfferDailyReward();
         }
 
         public void OpenWorldSelect()
@@ -476,7 +487,7 @@ namespace ArrowQuest.Core
             if (Mode != PlayMode.Level || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
             if (Replaying) { Replaying = false; OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             int next = CurrentLevel.Number + 1;
-            if (!Levels.Exists(next)) { UI.Toast("You finished every level. Amazing!"); OpenMainMenu(); return; }
+            if (!Levels.Exists(next)) { UI.Toast("More levels are coming soon!"); OpenMainMenu(); return; }
             if (LevelCatalog.StartsArea(next))
             {
                 // A new 3D environment every 10 levels: show its map and celebrate.
@@ -638,6 +649,7 @@ namespace ArrowQuest.Core
 
         private void OnApplicationFocus(bool focus)
         {
+            if (focus && State.Current == GameState.MainMenu && !UI.AnyPopupOpen) OfferDailyReward();
             if (!focus && Application.platform == RuntimePlatform.WebGLPlayer && State.Current == GameState.Playing && !TutorialActive) Pause();
         }
 

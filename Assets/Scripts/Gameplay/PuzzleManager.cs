@@ -212,7 +212,8 @@ namespace ArrowQuest.Gameplay
             {
                 st.Thickness = Skin.Thickness * Mathf.Clamp(1.9f + (Board.N - 20) * 0.011f, 1.9f, 2.7f);
                 st.Flat = 0.5f;
-                st.Head = Colorblind ? (id % _arrowMats.Length) % 6 : 6;
+                st.Contrast = true;
+                st.Head = 6; // one big, clear triangle head in every mode (colourblind mode uses its own palette)
                 return st;
             }
             if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
