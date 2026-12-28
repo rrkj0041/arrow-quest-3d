@@ -123,6 +123,7 @@ namespace ArrowQuest.Core
 
             services.Puzzle.SessionFinished += OnSessionFinished;
             services.Puzzle.ArrowTapped += OnArrowTapped;
+            ShopManager.WandIsWhoosh = SampleLook.Simple;
             services.Puzzle.Cheer += t => { if (UI != null && UI.Gameplay != null) UI.Gameplay.ShowCheer(t); };
             services.Puzzle.RotateFailed += () => UI.Toast("No clear way for that arrow. Try another one!");
             ApplyArrowLook();
@@ -517,7 +518,7 @@ namespace ArrowQuest.Core
             if (IsTimeAttack) { UI.Toast("No boosters in Time Attack"); return; }
             if (!Puzzle.ConsumeFree(p) && !Shop.ConsumeOwned(p))
             {
-                UI.Toast($"No {p} left. Get more in the shop!");
+                UI.Toast($"No {ShopManager.NameOf(p)} left. Get more in the shop!");
                 OpenShop();
                 return;
             }

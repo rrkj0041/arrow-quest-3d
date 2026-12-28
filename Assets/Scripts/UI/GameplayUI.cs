@@ -129,10 +129,10 @@ namespace ArrowQuest.UI
             if (S)
             {
                 // Simple HUD: boosters become three cream stones (Hint, Auto, Eraser); the rest is tucked away.
-                float[] sx = { 0.27f, 0.5f, 0.73f };
-                UIButton[] three = { _hint, _auto, _eraser };
-                Color[] ic = { new Color(1f, 0.66f, 0.05f), new Color(0.15f, 0.48f, 1f), new Color(0.95f, 0.30f, 0.42f) };
-                for (int i = 0; i < 3; i++)
+                float[] sx = { 0.16f, 0.385f, 0.61f, 0.835f };
+                UIButton[] three = { _hint, _auto, _eraser, _wand };
+                Color[] ic = { new Color(1f, 0.66f, 0.05f), new Color(0.15f, 0.48f, 1f), new Color(0.95f, 0.30f, 0.42f), new Color(0.62f, 0.32f, 0.95f) };
+                for (int i = 0; i < 4; i++)
                 {
                     UIFactory.Place(three[i].Rect, new Vector2(sx[i], 0f), new Vector2(0f, 150f), new Vector2(150f, 150f));
                     three[i].Background.sprite = TextureFactory.ButtonShape;
@@ -143,6 +143,7 @@ namespace ArrowQuest.UI
                     UIFactory.Place(three[i].Icon.rectTransform, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(88f, 88f));
                     if (three[i].Label != null) { three[i].Label.color = Color.white; }
                 }
+                if (_wand.Label != null) _wand.Label.text = ShopManager.WhooshName;
                 titlePlate.gameObject.SetActive(false);
                 Transform tpb = Root.Find("TitlePlateBorder"); if (tpb != null) tpb.gameObject.SetActive(false);
                 _title.fontSize = 44f; _title.color = Color.white;
@@ -229,7 +230,7 @@ namespace ArrowQuest.UI
         private void HideForSimple()
         {
             if (!SampleLook.Simple) return;
-            foreach (Component c in new Component[] { _restart, _wand, _rotate, _arrowsLeft, _subtitle, _progressBar, _arrowsLeftBg })
+            foreach (Component c in new Component[] { _restart, _rotate, _arrowsLeft, _subtitle, _progressBar, _arrowsLeftBg })
                 if (c != null) c.gameObject.SetActive(false);
             if (_arrowsLeftBg != null) { Transform b = Root.Find("ArrowsLeftBgBorder"); if (b != null) b.gameObject.SetActive(false); }
             Transform gp = Root.Find("GemPill"); if (gp != null) gp.gameObject.SetActive(false);

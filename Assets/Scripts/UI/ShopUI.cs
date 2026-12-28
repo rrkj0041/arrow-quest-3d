@@ -60,7 +60,7 @@ namespace ArrowQuest.UI
             AddPower(_tabs[0], PowerUp.Hint, "hint", "Hint", "Shows a free arrow", UITheme.Green, ref y);
             AddPower(_tabs[0], PowerUp.Auto, "bolt", "Auto", "Clears a free arrow for you", UITheme.Blue, ref y);
             AddPower(_tabs[0], PowerUp.Eraser, "eraser", "Eraser", "Removes any arrow you tap", UITheme.Red, ref y);
-            AddPower(_tabs[0], PowerUp.Wand, "star", "Magic Wand", "Clears up to 3 free arrows", UITheme.Pink, ref y);
+            AddPower(_tabs[0], PowerUp.Wand, "star", ShopManager.WandIsWhoosh ? ShopManager.WhooshName : "Magic Wand", ShopManager.WandIsWhoosh ? "Clears every free arrow at once" : "Clears up to 3 free arrows", UITheme.Pink, ref y);
             AddPower(_tabs[0], PowerUp.Rotate, "undo", "Rotate", "Re-aims an arrow to escape", UITheme.Cyan, ref y);
             AddFreeze(_tabs[0], ref y);
 

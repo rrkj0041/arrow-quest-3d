@@ -1074,7 +1074,7 @@ namespace ArrowQuest.Gameplay
             switch (p)
             {
                 case PowerUp.Wand:
-                    StartCoroutine(Wand(3));
+                    StartCoroutine(ArrowQuest.Economy.ShopManager.WandIsWhoosh ? Whoosh() : Wand(3));
                     break;
                 case PowerUp.Rotate:
                     RotateArmed = true;
@@ -1098,6 +1098,28 @@ namespace ArrowQuest.Gameplay
                     break;
             }
             StateChanged?.Invoke();
+        }
+
+        /// <summary>Whoosh: every arrow free right now leaves in a quick staggered wave; arrows freed by that stay for the player.</summary>
+        private IEnumerator Whoosh()
+        {
+            List<int> wave = FreeArrowIds();
+            float gap = Mathf.Min(0.07f, 1.0f / Mathf.Max(1, wave.Count));
+            for (int i = 0; i < wave.Count; i++)
+            {
+                if (Board == null || Board.Won) yield break;
+                int id = wave[i];
+                if (!Board.IsLive(id) || !Board.IsFree(id)) continue;
+                SnakeArrowView v = ViewAt(id);
+                if (v != null) _fx.Sparkle(v.transform.TransformPoint(v.HeadPosition) + Vector3.up * 0.3f, new Color(0.7f, 0.9f, 1f), 10);
+                _reds.Remove(id);
+                Board.ForceRemove(id);
+                AnimateExit(id, false);
+                ArrowTapped?.Invoke(id, SnakeTapResult.Removed);
+                StateChanged?.Invoke();
+                CheckEnd();
+                yield return new WaitForSecondsRealtime(gap);
+            }
         }
 
         /// <summary>Magic Wand: removes up to <paramref name="count"/> free arrows one after another.</summary>

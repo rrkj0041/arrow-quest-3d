@@ -63,6 +63,12 @@ namespace ArrowQuest.Economy
 
         public int Gems => _data.Gems;
 
+        /// <summary>In the Slinqo Sample the Wand slot is "Whoosh": one press clears every arrow that is free at that moment.</summary>
+        public static bool WandIsWhoosh;
+        public const string WhooshName = "Whoosh";
+        public const int WhooshPrice = 150;
+        public static string NameOf(PowerUp p) => p == PowerUp.Wand && WandIsWhoosh ? WhooshName : p.ToString();
+
         public const int WandPrice = 90, RotatePrice = 40, StreakFreezePrice = 150, MaxStreakFreezes = 2;
 
         public static readonly ArrowSkinDef[] Skins =
@@ -82,7 +88,7 @@ namespace ArrowQuest.Economy
                 case PowerUp.Hint: return HintPrice;
                 case PowerUp.Auto: return AutoPrice;
                 case PowerUp.Eraser: return EraserPrice;
-                case PowerUp.Wand: return WandPrice;
+                case PowerUp.Wand: return WandIsWhoosh ? WhooshPrice : WandPrice;
                 default: return RotatePrice;
             }
         }
