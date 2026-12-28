@@ -956,6 +956,7 @@ namespace ArrowQuest.Gameplay
             { "Apple", "apple" }, { "Hammer", "hammer" }, { "Banana", "banana" }, { "Carrot", "carrot" }, { "Pear", "pear" }, { "Cherries", "cherries" },
             { "Mushroom", "mushroom" }, { "Donut", "donut" }, { "Pumpkin", "pumpkin" }, { "Cupcake", "cupcake" }, { "Ice cream", "icecream" },
             { "Gift", "gift" }, { "Balloon", "balloon" }, { "Crown", "crown" }, { "Key", "key" }, { "Cup", "cup" }, { "Bell", "bell" },
+            { "House", "house" }, { "Acorn", "acorn" }, { "Cat", "cat" }, { "Bear", "bear" }, { "Snail", "snail" }, { "Butterfly", "butterfly" }, { "Rocket", "rocket" }, { "Fish", "fish" },
             { "Star", "star" }, { "Gem", "gem" }, { "Trophy", "trophy" }, { "Light bulb", "bulb" }, { "Heart", "heart" }, { "Diamond", "diamond" }, { "Tree", "tree" },
         };
 
