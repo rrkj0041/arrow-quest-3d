@@ -89,7 +89,7 @@ namespace ArrowQuest.Visuals
         /// <summary>Open-board palette: cool light blues with a few warm accents, readable on a deep blue backdrop.</summary>
         private static readonly uint[] CoolNeon =
         {
-            0xCFF3FF, 0x7FD0FF, 0x6FF0E0, 0xFFE27A, 0xFFB86B, 0xC9A8FF, 0x9DFFB5, 0xB8C8FF
+            0xCDE9F7, 0xA3CFEC, 0x84BBEA, 0xB4E0E8, 0xC9D8F6, 0x93B4F0, 0xDCEFF8, 0x7FC4E0
         };
 
         private static Texture2D _backdrop;

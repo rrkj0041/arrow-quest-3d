@@ -55,7 +55,7 @@ namespace ArrowQuest.Gameplay
         public struct Style
         {
             public int Head;
-            public float Thickness;
+            public float Thickness, Flat;
             public bool Ribbon;
             /// <summary>Sample look: soft glow halo and white shine stripe (null = classic arrow).</summary>
             public Material GlowMat, ShineMat, HeadGlowMat, OutlineMat;
@@ -75,7 +75,7 @@ namespace ArrowQuest.Gameplay
             _highlight = highlight;
             _tint = null;
             _radius = TubeRadius * (style.Thickness > 0f ? style.Thickness : 1f) * (style.Ribbon ? 1.45f : 1f);
-            _flat = style.Ribbon ? 0.32f : 0.85f;
+            _flat = style.Flat > 0f ? style.Flat : (style.Ribbon ? 0.32f : 0.85f);
             _path.Clear();
             Vector3 dir = DirVector(facing);
             FacingDir = dir;
@@ -328,7 +328,7 @@ namespace ArrowQuest.Gameplay
             return r;
         }
 
-        private static readonly Mesh[] _heads = new Mesh[6];
+        private static readonly Mesh[] _heads = new Mesh[7];
 
         /// <summary>Head meshes, one per shape. Shapes read differently from above, so colourblind
         /// players can tell arrows apart without relying on colour.</summary>
@@ -347,6 +347,7 @@ namespace ArrowQuest.Gameplay
                     AddCone(v, t, 24, 0.17f, 0.08f, 0.16f, 0.5f, -0.12f, false);
                     break;
                 case 5: AddCone(v, t, 3, 0.24f, 0.1f, 0.24f, 0.28f, 0f, false); break;
+                case 6: AddCone(v, t, 3, 0.30f, 0.14f, 0.34f, 0.30f, 0.02f, false); break; // flat solid triangle head (reference look)
                 default: AddCone(v, t, 24, 0.19f, 0.12f, 0.2f, 0.5f, 0f, false); break;
             }
             var m = new Mesh { name = "SnakeHead" + shape };

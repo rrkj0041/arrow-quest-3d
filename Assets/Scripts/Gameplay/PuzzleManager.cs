@@ -205,6 +205,14 @@ namespace ArrowQuest.Gameplay
         {
             var st = new SnakeArrowView.Style { Head = Skin.Head, Thickness = Skin.Thickness, Ribbon = Skin.Ribbon };
             // Colourblind: every colour also gets its own head shape.
+            // Sample open look: one flat, matte style for every level (no glow layers), thicker on bigger boards.
+            if (_sample && !Skin.Ribbon && SampleLook.BoardMode == 1 && Board != null)
+            {
+                st.Thickness = Skin.Thickness * Mathf.Clamp(1.75f + (Board.N - 20) * 0.011f, 1.75f, 2.6f);
+                st.Flat = 0.5f;
+                st.Head = Colorblind ? (id % _arrowMats.Length) % 6 : 6;
+                return st;
+            }
             if (Colorblind) st.Head = (id % _arrowMats.Length) % 6;
             // Mega boards (hundreds of arrows): no glow or shine layers, so the phone keeps a smooth frame rate.
             if (_sample && !Skin.Ribbon && Board != null && Board.N >= 56) { st.OutlineMat = _outlineMat; return st; }
