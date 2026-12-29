@@ -230,6 +230,25 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        private IEnumerator RunWeekly(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.Data.HighestUnlockedLevel = 40;
+            for (int i = 0; i < 5; i++)
+            {
+                g.Data.WeeklyEventWeek = g.Weekly.WeekIndex;
+                g.Data.WeeklyEventCleared = i;
+                g.StartWeekly();
+                yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
+                yield return new WaitForSecondsRealtime(2.0f);
+                yield return Frame("w" + i);
+            }
+            Application.Quit();
+        }
+
         private IEnumerator RunPath(GameManager g)
         {
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
@@ -266,6 +285,7 @@ namespace ArrowQuest.Core
             if (HasArg("-pathTour")) { yield return RunPath(g); yield break; }
             if (HasArg("-dailyTour")) { yield return RunDaily(g); yield break; }
             if (HasArg("-taPathTour")) { yield return RunTaPath(g); yield break; }
+            if (HasArg("-weeklyTour")) { yield return RunWeekly(g); yield break; }
             if (HasArg("-dailyBoardTour")) { yield return RunDailyBoard(g); yield break; }
             if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();

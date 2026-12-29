@@ -317,6 +317,7 @@ namespace ArrowQuest.Core
             WeeklyIndex = Weekly.Cleared;
             CurrentTag = WeeklyEventManager.BoardTag(WeeklyIndex);
             int board = WeeklyEventManager.BoardLevel(Weekly.WeekIndex, WeeklyIndex);
+            if (SampleLook.Simple) board = 25 + ((Weekly.WeekIndex * 7 + WeeklyIndex * 11) % 30 + 30) % 30 + WeeklyIndex * 6; // sample: boards sized like normal levels
             var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
             LoadAndPlay(def, () => SnakeLevelCache.Get(board, CurrentTag));
         }
