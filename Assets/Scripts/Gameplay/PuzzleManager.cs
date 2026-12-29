@@ -142,7 +142,7 @@ namespace ArrowQuest.Gameplay
         {
             Clear();
             Level = level;
-            _sample = SampleLook.IsSampleLevel(level != null ? level.Number : 0) && SampleLook.PlainLevel;
+            _sample = SampleLook.Simple || (SampleLook.IsSampleLevel(level != null ? level.Number : 0) && SampleLook.PlainLevel);
             _bonusHearts = bonusHearts;
             Board = new SnakeBoard(snake, bonusHearts);
             _reds.Clear(); _releasing = false; _bravoMid = _bravoLate = false;

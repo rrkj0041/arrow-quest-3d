@@ -45,14 +45,17 @@ namespace ArrowQuest.UI
             hit.color = new Color(0f, 0f, 0f, 0f);
             _content = UIFactory.Rect("Content", _page);
             _content.anchorMin = new Vector2(0f, 0f); _content.anchorMax = new Vector2(1f, 0f); _content.pivot = new Vector2(0.5f, 0f);
+            _content.gameObject.AddComponent<Canvas>(); // scrolling only moves this canvas; the HUD is not rebuilt every frame
+            _content.gameObject.AddComponent<GraphicRaycaster>();
             _scroll = _page.gameObject.AddComponent<ScrollRect>();
             _scroll.content = _content;
             _scroll.viewport = _page;
             _scroll.horizontal = false;
-            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.movementType = ScrollRect.MovementType.Elastic;
+            _scroll.elasticity = 0.1f;
             _scroll.scrollSensitivity = 60f;
             _scroll.inertia = true;
-            _scroll.decelerationRate = 0.1f;
+            _scroll.decelerationRate = 0.22f;
 
             // Soft shades under the buttons and the top bar.
             Image top = UIFactory.Image(Root, "TopShade", null, Color.white);
@@ -77,15 +80,17 @@ namespace ArrowQuest.UI
 
             const float y = 150f, d = 138f;
             UIButton lv = UIFactory.RoundButton(Root, "map", UITheme.Blue, d, () => UI.OpenPopup(UI.Levels), "Levels");
-            UIFactory.Place(lv.Rect, new Vector2(0.12f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(lv.Rect, new Vector2(0.09f, 0f), new Vector2(0f, y), new Vector2(d, d));
             UIButton daily = UIFactory.RoundButton(Root, "calendar", UITheme.Purple, d, () => Game.StartDailyChallenge(), "Daily");
-            UIFactory.Place(daily.Rect, new Vector2(0.31f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIButton ta = UIFactory.RoundButton(Root, "bolt", UITheme.Red, d, () => Game.OpenTimeAttackPath(), "Time Attack");
+            UIFactory.Place(ta.Rect, new Vector2(0.41f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(daily.Rect, new Vector2(0.25f, 0f), new Vector2(0f, y), new Vector2(d, d));
             _reward = UIFactory.RoundButton(Root, "gift", UITheme.Orange, d, () => UI.OpenPopup(UI.DailyReward), "Reward");
-            UIFactory.Place(_reward.Rect, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(_reward.Rect, new Vector2(0.59f, 0f), new Vector2(0f, y), new Vector2(d, d));
             UIButton ach = UIFactory.RoundButton(Root, "trophy", UITheme.Yellow, d, () => UI.OpenPopup(UI.Achievements), "Awards");
-            UIFactory.Place(ach.Rect, new Vector2(0.69f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(ach.Rect, new Vector2(0.75f, 0f), new Vector2(0f, y), new Vector2(d, d));
             UIButton set = UIFactory.RoundButton(Root, "gear", UITheme.Grey, d, () => UI.OpenPopup(UI.Settings), "Settings");
-            UIFactory.Place(set.Rect, new Vector2(0.88f, 0f), new Vector2(0f, y), new Vector2(d, d));
+            UIFactory.Place(set.Rect, new Vector2(0.91f, 0f), new Vector2(0f, y), new Vector2(d, d));
         }
 
         protected override void OnShow()
@@ -126,7 +131,7 @@ namespace ArrowQuest.UI
             base.Update();
             if (!IsVisible) return;
             float off = -_content.anchoredPosition.y;
-            if (Mathf.Abs(off - _lastOffset) > 40f) Refresh();
+            if (Mathf.Abs(off - _lastOffset) > 150f) Refresh();
         }
 
         public override bool OnBack() => false;
@@ -136,7 +141,7 @@ namespace ArrowQuest.UI
             float viewH = _page.rect.height;
             float off = -_content.anchoredPosition.y;
             _lastOffset = off;
-            float lo = off - 320f, hi = off + viewH + 320f;
+            float lo = off - 900f, hi = off + viewH + 900f;
             int first = Mathf.Max(1, Mathf.FloorToInt((lo - Base) / (Gap + GiftRoom * 2f / (GiftEvery + 1)) - 2f));
             int last = Mathf.Min(_maxIdx, Mathf.CeilToInt((hi - Base) / Gap) + 1);
             var drop = new List<int>();
@@ -176,6 +181,7 @@ namespace ArrowQuest.UI
             if (i >= pool.Count)
             {
                 Image img = UIFactory.Image(_content, "P", sprite, Color.white);
+                img.raycastTarget = false;
                 img.transform.SetAsFirstSibling();
                 pool.Add(img);
             }

@@ -241,8 +241,24 @@ namespace ArrowQuest.UI
             foreach (Component c in new Component[] { _restart, _rotate, _arrowsLeft, _subtitle, _progressBar, _arrowsLeftBg })
                 if (c != null) c.gameObject.SetActive(false);
             if (_arrowsLeftBg != null) { Transform b = Root.Find("ArrowsLeftBgBorder"); if (b != null) b.gameObject.SetActive(false); }
+            foreach (Transform ch in Root) if (ch.name.StartsWith("HeartPill")) ch.gameObject.SetActive(!Game.IsTimeAttack);
             Transform gp = Root.Find("GemPill"); if (gp != null) gp.gameObject.SetActive(false);
             Transform gpb = Root.Find("GemPillBorder"); if (gpb != null) gpb.gameObject.SetActive(false);
+            if (Game.IsTimeAttack && Game.TimeAttack != null && Game.TimeAttack.Stop > 0 && _subtitle != null)
+            {
+                _subtitle.gameObject.SetActive(true);
+                _subtitle.fontSize = 32f;
+                _subtitle.text = $"Boards {Game.TimeAttack.BoardsCleared} / {Progression.TimeAttackPath.TargetBoards(Game.TimeAttack.Stop)}   |   Score {Game.TimeAttack.Score}";
+                UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -320f), new Vector2(960f, 50f));
+            }
+            if (Game.IsDailyChallenge && _subtitle != null)
+            {
+                int day = Game.DailyChallenge.CompletedToday ? Game.Data.DailyChallengeStreak : Game.DailyChallenge.CurrentStreak + 1;
+                _subtitle.gameObject.SetActive(true);
+                _subtitle.fontSize = 30f;
+                _subtitle.text = $"Today: {Game.DailyChallenge.TodayCoins} coins + {Progression.DailyChallengeManager.GemsForStreak(day)} gems   |   Day {day} streak";
+                UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -226f), new Vector2(960f, 50f));
+            }
         }
 
         /// <summary>Re-reads the board (called on every board change).</summary>
@@ -259,7 +275,7 @@ namespace ArrowQuest.UI
             bool ta = Game.IsTimeAttack && Game.TimeAttack != null;
             if (Game.IsTimeAttack)
             {
-                _title.text = "TIME ATTACK";
+                _title.text = Game.TimeAttack != null && Game.TimeAttack.Stop > 0 ? "STOP " + Game.TimeAttack.Stop : "TIME ATTACK";
                 _subtitle.text = "Beat the clock!";
             }
             else if (Game.IsWeekly)

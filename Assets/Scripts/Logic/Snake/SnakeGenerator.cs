@@ -128,7 +128,7 @@ namespace ArrowQuest.Snake
         /// Picture mask for a level. <paramref name="minFill"/> is the share of the board the picture
         /// must cover; special levels ask for a fuller picture so their big board is really packed.
         /// </summary>
-        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n, double minFill)
+        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n, double minFill, string forced = null)
         {
             var R = new SnakeRandom(Seed(level * 7919L, 13));
             ShapeLibrary.Named[] shapes = ShapeLibrary.Shapes;
@@ -146,6 +146,7 @@ namespace ArrowQuest.Snake
                 else if (level % 3 == 0 || tries > 0) s = ShapeLibrary.Family(R);
                 else s = shapes[order[(level - 1) % shapes.Length]];
                 if (level <= 3) s = shapes[new[] { 0, 2, 18 }[level - 1]]; // heart, star, diamond to start
+                if (forced != null && tries == 0 && ShapeLibrary.TryObject(forced, out ShapeTest forcedTest)) s = new ShapeLibrary.Named(forced, forcedTest);
                 int flip = R.Next() < .3 ? -1 : 1;
                 if (ShapeLibrary.TryObject(s.Name, out ShapeTest objTest)) { s = new ShapeLibrary.Named(s.Name, objTest); flip = 1; }
                 var m = new bool[n, n];
@@ -170,6 +171,23 @@ namespace ArrowQuest.Snake
             var R = new SnakeRandom(Seed(level * 2654435761L, 4099));
             var (name, test, flip, m) = MakeShape(level, cfg.N, tag == LevelTag.None ? 0.12 : 0.42);
             return Build(level, cfg, R, name, test, flip, m);
+        }
+
+        /// <summary>Objects the Daily Challenge cycles through (one per day).</summary>
+        public static readonly string[] DailyObjects =
+        {
+            "Apple", "Hammer", "Banana", "Carrot", "Pear", "Cherries", "Mushroom", "Donut", "Pumpkin", "Cupcake", "Ice cream", "Gift", "Balloon", "Crown",
+            "Key", "Cup", "Bell", "Star", "Gem", "Trophy", "Light bulb", "Heart", "Diamond", "Tree", "House", "Acorn", "Cat", "Bear", "Snail", "Butterfly",
+            "Rocket", "Fish", "Lighthouse", "Sailboat", "Flower", "Anchor", "Moon", "Umbrella", "Guitar", "Cactus"
+        };
+
+        /// <summary>Daily Challenge board: one big object (cut from its outline), sized like a normal level of number <paramref name="boardLevel"/>.</summary>
+        public static SnakeLevel GenerateDaily(int boardLevel, string objectName)
+        {
+            SnakeConfig cfg = SnakeConfig.For(boardLevel, LevelTag.None);
+            var R = new SnakeRandom(Seed(boardLevel * 2654435761L, 4099));
+            var (name, test, flip, m) = MakeShape(boardLevel, cfg.N, 0.32, objectName);
+            return Build(boardLevel, cfg, R, name, test, flip, m);
         }
 
         /// <summary>Number of mega boards (picture levels far bigger than the normal 48x48 limit).</summary>

@@ -45,6 +45,7 @@ namespace ArrowQuest.UI
         public AchievementsUI Achievements { get; private set; }
         public LevelsUI Levels { get; private set; }
         public PathUI PathScreen { get; private set; }
+        public TimeAttackPathUI TimeAttackPath { get; private set; }
         public AreaUnlockedUI AreaUnlocked { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
         public LevelIntroUI LevelIntro { get; private set; }
@@ -95,6 +96,7 @@ namespace ArrowQuest.UI
             Achievements = AddScreen<AchievementsUI>("Achievements");
             Levels = AddScreen<LevelsUI>("Levels");
             PathScreen = AddScreen<PathUI>("Path");
+            TimeAttackPath = AddScreen<TimeAttackPathUI>("TimeAttackPath");
             AreaUnlocked = AddScreen<AreaUnlockedUI>("AreaUnlocked");
             TimeAttackResult = AddScreen<TimeAttackResultUI>("TimeAttackResult");
             WeeklyEvent = AddScreen<WeeklyEventUI>("WeeklyEvent");

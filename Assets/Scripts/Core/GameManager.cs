@@ -300,7 +300,7 @@ namespace ArrowQuest.Core
             Mode = PlayMode.Daily;
             CurrentTag = LevelTag.None;
             LevelDefinition def = DailyChallenge.Today();
-            LoadAndPlay(def, () => SnakeLevelCache.Get(DailyChallenge.TodayBoardSeed, LevelTag.None));
+            LoadAndPlay(def, () => SampleLook.Simple ? SnakeGenerator.GenerateDaily(DailyChallenge.TodayBoardLevel, DailyChallenge.TodayObject) : SnakeLevelCache.Get(DailyChallenge.TodayBoardSeed, LevelTag.None));
         }
 
         /// <summary>Plays the next level of this week's event.</summary>
@@ -322,9 +322,58 @@ namespace ArrowQuest.Core
         }
 
         // ------------------------------------------------------------------ Time Attack
-        public void StartTimeAttack()
+        /// <summary>Stop of the Time Attack path being played (0 = a free run).</summary>
+        public int TaStop;
+
+        public int TaStopStars(int stop)
         {
-            if (!TimeAttackSession.IsUnlocked(Data.HighestUnlockedLevel))
+            for (int s = 3; s >= 1; s--) if (Data.ClaimedRewards.Contains(TimeAttackPath.StarKey(stop, s))) return s;
+            return 0;
+        }
+
+        /// <summary>Highest stop passed so far.</summary>
+        public int TaPassed
+        {
+            get { int k = 0; while (TaStopStars(k + 1) > 0) k++; return k; }
+        }
+
+        public void StartTimeAttackStop(int stop)
+        {
+            if (stop < 1 || stop > TaPassed + 1) { UI.Toast("Pass stop " + (TaPassed + 1) + " first"); return; }
+            StartTimeAttack(stop);
+        }
+
+        public void OpenTimeAttackPath()
+        {
+            ResumeTime();
+            UI.Tutorial.CancelLesson();
+            State.Set(GameState.MainMenu);
+            Puzzle.Clear();
+            EndTimeAttack(false);
+            Map.Hide();
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel), SampleLook.Simple);
+            _s.Rig.SnapNext();
+            _s.Rig.ShowMenuShot(Vector3.zero);
+            Ads.SetContext(AdPlacementContext.MainMenu);
+            UI.ShowScreen(UI.TimeAttackPath);
+        }
+
+        /// <summary>Opens a path chest (once). Returns false if it is not open yet or already taken.</summary>
+        public bool ClaimTaChest(int chest)
+        {
+            string key = TimeAttackPath.ChestKey(chest);
+            if (Data.ClaimedRewards.Contains(key) || TaPassed < chest * TimeAttackPath.ChestEvery) return false;
+            if (Rewards.GrantTimeAttack(TimeAttackPath.ChestCoins(chest)) != TransactionResult.Ok) return false;
+            Shop.EarnGems(TimeAttackPath.ChestGems(chest), null);
+            Data.ClaimedRewards.Add(key);
+            Audio.Play(Sfx.Coin);
+            _s.Save.SaveNow();
+            return true;
+        }
+
+        public void StartTimeAttack(int stop = 0)
+        {
+            if (!SampleLook.Simple && !TimeAttackSession.IsUnlocked(Data.HighestUnlockedLevel))
             {
                 UI.Toast($"Clear level {TimeAttackSession.UnlockLevel} to unlock Time Attack");
                 return;
@@ -332,7 +381,8 @@ namespace ArrowQuest.Core
             EndTimeAttack(false);
             Mode = PlayMode.TimeAttack;
             CurrentTag = LevelTag.None;
-            TimeAttack = new TimeAttackSession(System.Environment.TickCount & 0x7FFFFFFF);
+            TaStop = stop;
+            TimeAttack = new TimeAttackSession(System.Environment.TickCount & 0x7FFFFFFF, stop);
             Data.TimeAttackPlays++;
             var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
             LoadAndPlay(def, () => TimeAttack.NextBoard());
@@ -350,6 +400,8 @@ namespace ArrowQuest.Core
             TimeAttack.OnBoardCleared();
             Audio.Play(Sfx.Star, 1f, 1.2f);
             UI.Toast($"+{TimeAttackSession.ClearBonusSeconds:0} seconds!", 1f);
+            if (TimeAttack.Stop > 0 && TimeAttack.BoardsCleared == TimeAttackPath.TargetBoards(TimeAttack.Stop))
+                UI.Toast("Stop passed! Keep going for more stars", 1.6f);
             int area = LevelCatalog.AreaOf(Progress.CurrentLevel);
             Puzzle.Load(CurrentLevel, TimeAttack.NextBoard(), AreaTheme(area), Shop.CurrentTheme);
         }
@@ -361,7 +413,13 @@ namespace ArrowQuest.Core
             int prevBest = Data.TimeAttackBest;
             bool newBest = ta.Score > prevBest;
             if (newBest) Data.TimeAttackBest = ta.Score;
-            int coins = TimeAttackSession.CoinsFor(ta.Score);
+            int stop = ta.Stop, stopStars = stop > 0 ? TimeAttackPath.StarsFor(stop, ta.BoardsCleared) : 0, chestOpened = 0;
+            int coins = stop > 0 ? TimeAttackPath.CoinsFor(stop, stopStars) : TimeAttackSession.CoinsFor(ta.Score);
+            if (stop > 0 && stopStars > 0)
+            {
+                if (TaStopStars(stop) < stopStars) Data.ClaimedRewards.Add(TimeAttackPath.StarKey(stop, stopStars));
+                chestOpened = stop % TimeAttackPath.ChestEvery == 0 ? stop / TimeAttackPath.ChestEvery : 0;
+            }
             if (coins > 0 && Rewards.GrantTimeAttack(coins) != TransactionResult.Ok) coins = 0;
             int gems = TimeAttackSession.GemsFor(ta.Score, prevBest);
             if (gems > 0 && Shop.EarnGems(gems, null) != TransactionResult.Ok) gems = 0;
@@ -376,6 +434,7 @@ namespace ArrowQuest.Core
             yield return new WaitForSecondsRealtime(0.6f);
             UI.TimeAttackResult.Present(ta.Score, prevBest, newBest, ta.BoardsCleared, coins, gems + Achievements.LastGems,
                 unlocked.ConvertAll(a => a.Title).ToArray());
+            if (stop > 0) UI.TimeAttackResult.SetStop(stop, stopStars, TimeAttackPath.TargetBoards(stop), ta.BoardsCleared, chestOpened);
             UI.ShowScreen(UI.TimeAttackResult);
             TimeAttack = null;
             Puzzle.QuickMode = false;

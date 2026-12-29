@@ -32,12 +32,15 @@ namespace ArrowQuest.Progression
         public int Mistakes { get; private set; }
         public bool Over { get; private set; }
 
-        public TimeAttackSession(int seed) { Seed = seed; }
+        /// <summary>Path stop this run plays (0 = free run).</summary>
+        public readonly int Stop;
+
+        public TimeAttackSession(int seed, int stop = 0) { Seed = seed; Stop = stop; }
 
         public static bool IsUnlocked(int highestUnlockedLevel) => highestUnlockedLevel > UnlockLevel;
 
         /// <summary>Board size for the next board: 6x6 growing to 12x12.</summary>
-        public int NextBoardSize => Math.Min(SnakeGenerator.MaxSquare, 6 + BoardsCleared / 2);
+        public int NextBoardSize => Stop > 0 ? Math.Min(10, TimeAttackPath.StartBoardSize(Stop) + BoardsCleared / 3) : Math.Min(SnakeGenerator.MaxSquare, 6 + BoardsCleared / 2);
 
         public SnakeLevel NextBoard() => SnakeGenerator.GenerateSquare(Seed * 31 + BoardsCleared * 7919 + 1, NextBoardSize);
 

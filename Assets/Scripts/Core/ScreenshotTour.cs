@@ -189,6 +189,47 @@ namespace ArrowQuest.Core
             Application.Quit();
         }
 
+        private IEnumerator RunDailyBoard(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            g.StartDailyChallenge();
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Frame("0_daily_board");
+            Application.Quit();
+        }
+
+        private IEnumerator RunTaPath(GameManager g)
+        {
+            yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
+            yield return WaitFor(() => !g.UI.IsTransitioning, 5f);
+            g.UI.Tutorial.Hide(true);
+            g.TutorialActive = false;
+            for (int i = 1; i <= 8; i++) g.Data.ClaimedRewards.Add(Progression.TimeAttackPath.StarKey(i, 1 + (i * 5) % 3));
+            g.Data.TimeAttackBest = 2450;
+            g.OpenTimeAttackPath();
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Frame("0_ta_path");
+            g.StartTimeAttackStop(9);
+            yield return WaitFor(() => g.State.Current == GameState.Playing && !g.UI.IsTransitioning, 10f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            for (int i = 0; i < 4 && g.Puzzle.Board != null; i++)
+            {
+                var free = g.Puzzle.Board.FreeIds();
+                if (free.Count == 0) break;
+                g.Puzzle.TapArrow(free[0]);
+                yield return new WaitForSecondsRealtime(0.3f);
+            }
+            yield return Frame("1_ta_play");
+            if (g.TimeAttack != null) g.TimeAttack.End();
+            yield return WaitFor(() => g.State.Current == GameState.Victory, 5f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Frame("2_ta_result");
+            Application.Quit();
+        }
+
         private IEnumerator RunPath(GameManager g)
         {
             yield return WaitFor(() => g.State.Current == GameState.Playing, 30f);
@@ -224,6 +265,8 @@ namespace ArrowQuest.Core
         {
             if (HasArg("-pathTour")) { yield return RunPath(g); yield break; }
             if (HasArg("-dailyTour")) { yield return RunDaily(g); yield break; }
+            if (HasArg("-taPathTour")) { yield return RunTaPath(g); yield break; }
+            if (HasArg("-dailyBoardTour")) { yield return RunDailyBoard(g); yield break; }
             if (HasArg("-levelsTour")) { yield return RunLevelsList(g); yield break; }
             string[] ha = System.Environment.GetCommandLineArgs();
             if (HasArg("-colorblind")) g.SetColorblind(true);
