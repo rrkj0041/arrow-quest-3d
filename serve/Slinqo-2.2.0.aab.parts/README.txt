@@ -1,0 +1,1 @@
+Slinqo 2.2.0 (versionCode 12), SIGNED with the Slinqo release key, split into 1 MiB pieces (last one smaller). Join in name order: p001, p002, ... Size 61576036 bytes, SHA-256 12234B7CBB22D288E204AA09EE0E3040DD94D6B9587A019A1771C6C0CA1E8E1E
