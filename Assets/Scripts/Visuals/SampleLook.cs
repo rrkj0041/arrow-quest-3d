@@ -58,7 +58,7 @@ namespace ArrowQuest.Visuals
             {
                 if (_bm < 0)
                 {
-                    _bm = IsSampleBuild ? 1 : 0; // the "Slinqo Sample" app always uses the open blue look
+                    _bm = 1; // the open blue look is the look of every build (-boardMode solid|glass for tests)
                     string[] a = Environment.GetCommandLineArgs();
                     for (int i = 0; i < a.Length - 1; i++)
                         if (a[i] == "-boardMode") _bm = a[i + 1] == "clear" ? 1 : a[i + 1] == "glass" ? 2 : 0;

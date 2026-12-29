@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEngine;
 using ArrowQuest.Snake;
 
@@ -6,14 +6,14 @@ namespace ArrowQuest.EditorTools
 {
     public static class LevelStats
     {
-        /// <summary>Fill and solve check for levels 1..300, with and without object silhouettes.</summary>
+        /// <summary>Fill and solve check for levels 1..999, with and without object silhouettes.</summary>
         public static void Fill()
         {
             foreach (bool masks in new[] { false, true })
             {
                 ShapeLibrary.UseObjectMasks = masks;
                 int bad = 0, objs = 0; double fillSum = 0, objFill = 0; int cnt = 0;
-                for (int lv = 1; lv <= 300; lv++)
+                for (int lv = 1; lv <= 999; lv++)
                 {
                     SnakeLevel l = SnakeGenerator.Generate(lv);
                     int cells = 0, covered = 0;
