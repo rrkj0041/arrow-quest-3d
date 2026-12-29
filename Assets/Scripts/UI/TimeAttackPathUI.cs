@@ -39,6 +39,7 @@ namespace ArrowQuest.UI
         {
             _page = UIFactory.Rect("Page", Root);
             UIFactory.Stretch(_page);
+            _page.offsetMax = new Vector2(0f, -270f); // nothing scrolls up under the title and pills
             _page.gameObject.AddComponent<RectMask2D>();
             Image hit = _page.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -266,7 +267,7 @@ namespace ArrowQuest.UI
             Image pill = UIFactory.Image(root, "Pill", TextureFactory.RoundedRect, new Color(1f, 0.62f, 0.1f, 0.95f), true);
             UIFactory.Place(pill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(400f, 58f));
             pill.raycastTarget = false;
-            var t = UIFactory.Text(root, claimed ? "CHEST  •  OPENED" : $"CHEST  +{TimeAttackPath.ChestCoins(k)}  +{TimeAttackPath.ChestGems(k)} GEMS", 26f, Color.white);
+            var t = UIFactory.Text(root, claimed ? "CHEST  •  OPENED" : $"CHEST  +{TimeAttackPath.ChestCoins(k)}  +{TimeAttackPath.ChestGems(k)} GEMS{(TimeAttackPath.IsBigChest(k) ? " +HINT" : "")}", 26f, Color.white);
             UIFactory.Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(400f, 58f));
             t.raycastTarget = false;
             return root;
@@ -284,7 +285,7 @@ namespace ArrowQuest.UI
         {
             if (Game.Data.ClaimedRewards.Contains(TimeAttackPath.ChestKey(k))) { UI.Toast("Chest already opened"); return; }
             if (_passed < k * TimeAttackPath.ChestEvery) { UI.Toast("Pass stop " + k * TimeAttackPath.ChestEvery + " to open this chest"); return; }
-            if (Game.ClaimTaChest(k)) { UI.Toast($"+{TimeAttackPath.ChestCoins(k)} coins, +{TimeAttackPath.ChestGems(k)} gems!"); RebuildNodes(); }
+            if (Game.ClaimTaChest(k)) { UI.Toast($"+{TimeAttackPath.ChestCoins(k)} coins, +{TimeAttackPath.ChestGems(k)} gems{(TimeAttackPath.IsBigChest(k) ? ", +1 hint" : "")}!"); RebuildNodes(); }
         }
 
         private void OnStop(int stop)

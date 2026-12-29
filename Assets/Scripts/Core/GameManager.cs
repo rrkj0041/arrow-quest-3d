@@ -365,6 +365,7 @@ namespace ArrowQuest.Core
             if (Data.ClaimedRewards.Contains(key) || TaPassed < chest * TimeAttackPath.ChestEvery) return false;
             if (Rewards.GrantTimeAttack(TimeAttackPath.ChestCoins(chest)) != TransactionResult.Ok) return false;
             Shop.EarnGems(TimeAttackPath.ChestGems(chest), null);
+            if (TimeAttackPath.IsBigChest(chest)) Data.InvHint += TimeAttackPath.BigChestHints;
             Data.ClaimedRewards.Add(key);
             Audio.Play(Sfx.Coin);
             _s.Save.SaveNow();

@@ -40,6 +40,7 @@ namespace ArrowQuest.UI
         {
             _page = UIFactory.Rect("Page", Root);
             UIFactory.Stretch(_page);
+            _page.offsetMax = new Vector2(0f, -270f); // nothing scrolls up under the title and pills
             _page.gameObject.AddComponent<RectMask2D>();
             Image hit = _page.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);

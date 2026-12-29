@@ -16,7 +16,7 @@ namespace ArrowQuest.Progression
         public const int BaseCoins = 80, CoinsPerStop = 4, MaxStopCoins = 200;
         public const int StarBonusCoins = 20;
         public const int SmallChestCoins = 400, SmallChestGems = 2;
-        public const int BigChestCoins = 1200, BigChestGems = 5;
+        public const int BigChestCoins = 1200, BigChestGems = 5, BigChestHints = 1;
 
         /// <summary>Boards to clear to pass a stop: 2 at the start, growing slowly (1 more every 2 stops, at most 9).</summary>
         public static int TargetBoards(int stop) => Math.Min(9, 2 + (Math.Max(1, stop) - 1) / 2);
