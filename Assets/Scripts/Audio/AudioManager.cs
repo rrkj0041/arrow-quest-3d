@@ -73,7 +73,14 @@ namespace ArrowQuest.Audio
             yield return null;
             _clips[Sfx.Victory] = ProceduralAudio.Victory();
             yield return null;
-            _music.clip = ProceduralAudio.Music();
+            // Recorded CC0 sounds (Resources/Audio) replace the synthesized ones; Victory and Music stay synthesized.
+            foreach (Sfx sfx in new[] { Sfx.Click, Sfx.Select, Sfx.Slide, Sfx.Exit, Sfx.Blocked, Sfx.Fail, Sfx.Unlock, Sfx.Coin, Sfx.Star, Sfx.Undo, Sfx.Victory })
+            {
+                AudioClip rec = Resources.Load<AudioClip>("Audio/" + sfx.ToString().ToLowerInvariant());
+                if (rec != null) _clips[sfx] = rec;
+            }
+            AudioClip recMusic = Resources.Load<AudioClip>("Audio/music");
+            _music.clip = recMusic != null ? recMusic : ProceduralAudio.Music();
             IsReady = true;
             ApplySettings();
         }

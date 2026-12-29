@@ -53,31 +53,31 @@ namespace ArrowQuest.Economy
         public static string AchievementKey(string id) => "achievement:" + id;
 
         /// <summary>Pure calculation (does not grant). Used for UI previews and tests.</summary>
-        public RewardBreakdown Calculate(LevelDefinition level, int stars, bool completedWorld = false)
+        public RewardBreakdown Calculate(LevelDefinition level, int stars, bool completedWorld = false, bool replay = false)
         {
             var r = new RewardBreakdown { Stars = stars };
             int n = level.Number;
             if (n <= 0) return r; // daily challenge pays through GrantDailyChallenge
-            if (!_currency.IsClaimed(CompleteKey(n)))
+            if (replay || !_currency.IsClaimed(CompleteKey(n)))
             {
                 // Special levels (Hard ... Super Extreme, Boss) multiply the first-clear reward.
                 r.BaseCoins = level.CoinReward * LevelTags.CoinMultiplier(LevelTags.Of(n));
                 r.FirstCompletion = true;
             }
-            if (stars >= 2 && level.TwoStarBonus > 0 && !_currency.IsClaimed(TwoStarKey(n))) r.TwoStarCoins = level.TwoStarBonus;
-            if (stars >= 3 && level.ThreeStarBonus > 0 && !_currency.IsClaimed(ThreeStarKey(n))) r.ThreeStarCoins = level.ThreeStarBonus;
+            if (stars >= 2 && level.TwoStarBonus > 0 && (replay || !_currency.IsClaimed(TwoStarKey(n)))) r.TwoStarCoins = level.TwoStarBonus;
+            if (stars >= 3 && level.ThreeStarBonus > 0 && (replay || !_currency.IsClaimed(ThreeStarKey(n)))) r.ThreeStarCoins = level.ThreeStarBonus;
             if (completedWorld && level.WorldIndex >= 0 && !_currency.IsClaimed(WorldKey(level.WorldIndex))) r.WorldCoins = WorldCompletionReward;
             return r;
         }
 
         /// <summary>Calculates and grants. Returns what was actually granted.</summary>
-        public RewardBreakdown GrantLevelReward(LevelDefinition level, int stars, bool completedWorld = false)
+        public RewardBreakdown GrantLevelReward(LevelDefinition level, int stars, bool completedWorld = false, bool replay = false)
         {
-            RewardBreakdown r = Calculate(level, stars, completedWorld);
+            RewardBreakdown r = Calculate(level, stars, completedWorld, replay);
             int n = level.Number;
-            if (r.BaseCoins > 0 && _currency.Earn(r.BaseCoins, CoinSource.LevelComplete, CompleteKey(n)) != TransactionResult.Ok) r.BaseCoins = 0;
-            if (r.TwoStarCoins > 0 && _currency.Earn(r.TwoStarCoins, CoinSource.StarBonus, TwoStarKey(n)) != TransactionResult.Ok) r.TwoStarCoins = 0;
-            if (r.ThreeStarCoins > 0 && _currency.Earn(r.ThreeStarCoins, CoinSource.StarBonus, ThreeStarKey(n)) != TransactionResult.Ok) r.ThreeStarCoins = 0;
+            if (r.BaseCoins > 0 && _currency.Earn(r.BaseCoins, CoinSource.LevelComplete, replay ? null : CompleteKey(n)) != TransactionResult.Ok) r.BaseCoins = 0;
+            if (r.TwoStarCoins > 0 && _currency.Earn(r.TwoStarCoins, CoinSource.StarBonus, replay ? null : TwoStarKey(n)) != TransactionResult.Ok) r.TwoStarCoins = 0;
+            if (r.ThreeStarCoins > 0 && _currency.Earn(r.ThreeStarCoins, CoinSource.StarBonus, replay ? null : ThreeStarKey(n)) != TransactionResult.Ok) r.ThreeStarCoins = 0;
             if (r.WorldCoins > 0 && _currency.Earn(r.WorldCoins, CoinSource.WorldComplete, WorldKey(level.WorldIndex)) != TransactionResult.Ok) r.WorldCoins = 0;
             return r;
         }

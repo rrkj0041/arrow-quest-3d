@@ -46,32 +46,51 @@ namespace ArrowQuest.UI
             bottomShade.gameObject.AddComponent<UIGradient>().Set(new Color(0.03f, 0.12f, 0.35f, 0f), new Color(0.03f, 0.12f, 0.35f, 0.6f));
             bottomShade.raycastTarget = false;
 
-            _pause = UIFactory.RoundButton(Root, "pause", UITheme.Blue, 120f, () => { if (!_tutorialLock) Game.Pause(); });
-            UIFactory.Place(_pause.Rect, new Vector2(0f, 1f), new Vector2(100f, -96f), new Vector2(120f, 120f));
+            bool S = SampleLook.Simple;
+            _pause = UIFactory.RoundButton(Root, "pause", S ? UITheme.Green : UITheme.Blue, 120f, () => { if (!_tutorialLock) Game.Pause(); });
             _shop = UIFactory.RoundButton(Root, "shop", UITheme.Orange, 110f, () => { if (!_tutorialLock) Game.OpenShop(); });
-            UIFactory.Place(_shop.Rect, new Vector2(0f, 1f), new Vector2(100f, -236f), new Vector2(110f, 110f));
+            if (S)
+            {
+                UIFactory.Place(_pause.Rect, new Vector2(1f, 1f), new Vector2(-70f, -84f), new Vector2(110f, 110f));
+                UIFactory.Place(_shop.Rect, new Vector2(1f, 1f), new Vector2(-196f, -84f), new Vector2(110f, 110f));
+            }
+            else
+            {
+                UIFactory.Place(_pause.Rect, new Vector2(0f, 1f), new Vector2(100f, -96f), new Vector2(120f, 120f));
+                UIFactory.Place(_shop.Rect, new Vector2(0f, 1f), new Vector2(100f, -236f), new Vector2(110f, 110f));
+            }
 
-            _coins = UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
+            _coins = S ? UIFactory.CoinPill(Root, new Vector2(0f, 1f), new Vector2(30f, -34f)) : UIFactory.CoinPill(Root, new Vector2(1f, 1f), new Vector2(-36f, -48f));
             _gems = GemPill(Root, new Vector2(-36f, -156f));
 
             Image titlePlate = UIFactory.Image(Root, "TitlePlate", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Place(titlePlate.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(400f, 150f)); // fits between the pause button and the coin pill on 9:16
             titlePlate.raycastTarget = false;
-            _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, Color.white);
+            UIFactory.Gloss(titlePlate);
+            _title = UIFactory.Heading(Root, "LEVEL 1", UITheme.FontTitle, UITheme.PlateText);
             UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(370f, 100f));
-            _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.TextSoft);
+            _subtitle = UIFactory.Text(Root, "", UITheme.FontSmall, UITheme.PlateText);
             _subtitle.outlineWidth = 0.2f;
             _subtitle.outlineColor = UITheme.Outline;
             UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(370f, 50f));
 
+            if (S)
+            {
+                Image hp = UIFactory.Image(Root, "HeartPill", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+                UIFactory.Place(hp.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(300f, 88f));
+                hp.raycastTarget = false;
+                UIFactory.Gloss(hp);
+            }
             _heartRow = UIFactory.Rect("Hearts", Root);
-            UIFactory.Place(_heartRow, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(500f, 80f));
+            if (S) UIFactory.Place(_heartRow, new Vector2(0.5f, 1f), new Vector2(0f, -86f), new Vector2(280f, 80f));
+            else UIFactory.Place(_heartRow, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(500f, 80f));
 
             RectTransform bar = UIFactory.Rect("Progress", Root);
             _progressBar = bar;
             UIFactory.Place(bar, new Vector2(0.5f, 1f), new Vector2(0f, -296f), new Vector2(480f, 30f));
             Image barBg = UIFactory.Image(bar, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(barBg.rectTransform);
+            UIFactory.Gloss(barBg);
             Image fill = UIFactory.Image(bar, "Fill", TextureFactory.RoundedRect, Color.white, true);
             fill.gameObject.AddComponent<UIGradient>().Set(UITheme.Lighten(UITheme.Cyan, 0.3f), UITheme.Cyan);
             _progressFill = fill.rectTransform;
@@ -85,7 +104,8 @@ namespace ArrowQuest.UI
             _arrowsLeftBg = leftBg;
             UIFactory.Place(leftBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(280f, 48f));
             leftBg.raycastTarget = false;
-            _arrowsLeft = UIFactory.Text(Root, "", 30f, Color.white);
+            UIFactory.Gloss(leftBg);
+            _arrowsLeft = UIFactory.Text(Root, "", 30f, UITheme.PlateText);
             _arrowsLeft.outlineWidth = 0.2f;
             _arrowsLeft.outlineColor = UITheme.Outline;
             UIFactory.Place(_arrowsLeft.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(260f, 44f));
@@ -105,6 +125,38 @@ namespace ArrowQuest.UI
             UIFactory.Place(_wand.Rect, new Vector2(xs[4], 0f), new Vector2(0f, y), new Vector2(d, d));
             _rotate = UIFactory.RoundButton(Root, "undo", UITheme.Cyan, d, () => { if (!_tutorialLock) Game.UsePowerUp(PowerUp.Rotate); }, "Rotate");
             UIFactory.Place(_rotate.Rect, new Vector2(xs[5], 0f), new Vector2(0f, y), new Vector2(d, d));
+
+            if (S)
+            {
+                // Simple HUD: boosters become three cream stones (Hint, Auto, Eraser); the rest is tucked away.
+                float[] sx = { 0.16f, 0.385f, 0.61f, 0.835f };
+                UIButton[] three = { _hint, _auto, _eraser, _wand };
+                Color[] ic = { new Color(1f, 0.66f, 0.05f), new Color(0.15f, 0.48f, 1f), new Color(0.95f, 0.30f, 0.42f), new Color(0.62f, 0.32f, 0.95f) };
+                for (int i = 0; i < 4; i++)
+                {
+                    UIFactory.Place(three[i].Rect, new Vector2(sx[i], 0f), new Vector2(0f, 150f), new Vector2(172f, 172f));
+                    three[i].Background.sprite = TextureFactory.ButtonShape;
+                    three[i].Background.type = Image.Type.Sliced;
+                    var gr = three[i].Background.GetComponent<UIGradient>();
+                    if (gr != null) gr.Set(Color.white, new Color(0.74f, 0.87f, 1f));
+                    string[] iconNames = { "icon_hint", "icon_auto", "icon_eraser", "icon_whoosh" };
+                    Texture2D itex = Resources.Load<Texture2D>("ArrowQuest/" + iconNames[i]);
+                    if (itex != null)
+                    {
+                        three[i].Icon.sprite = Sprite.Create(itex, new Rect(0, 0, itex.width, itex.height), new Vector2(0.5f, 0.5f), 100f);
+                        three[i].Icon.color = Color.white;
+                        three[i].Icon.preserveAspect = true;
+                    }
+                    else three[i].Icon.color = ic[i];
+                    UIFactory.Place(three[i].Icon.rectTransform, new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(118f, 118f));
+                    if (three[i].Label != null) { three[i].Label.color = Color.white; }
+                }
+                if (_wand.Label != null) _wand.Label.text = ShopManager.WhooshName;
+                titlePlate.gameObject.SetActive(false);
+                Transform tpb = Root.Find("TitlePlateBorder"); if (tpb != null) tpb.gameObject.SetActive(false);
+                _title.fontSize = 44f; _title.color = Color.white;
+                UIFactory.Place(_title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -176f), new Vector2(420f, 60f));
+            }
 
             // Special-level badge (Hard, Boss, ...), under the gem pill.
             _tagPill = UIFactory.Rect("TagPill", Root);
@@ -146,9 +198,10 @@ namespace ArrowQuest.UI
             UIFactory.Place(rt, new Vector2(1f, 1f), position, new Vector2(220f, 84f), new Vector2(1f, 1f));
             Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(bg.rectTransform);
+            UIFactory.Gloss(bg);
             Image gem = UIFactory.Image(rt, "Gem", TextureFactory.Icon("gem"), new Color(0.45f, 0.85f, 1f));
             UIFactory.Place(gem.rectTransform, new Vector2(0f, 0.5f), new Vector2(42f, 0f), new Vector2(70f, 70f));
-            TextMeshProUGUI label = UIFactory.Text(rt, "0", UITheme.FontBody, Color.white, TextAlignmentOptions.Right);
+            TextMeshProUGUI label = UIFactory.Text(rt, "0", UITheme.FontBody, UITheme.PlateText, TextAlignmentOptions.Right);
             UIFactory.Stretch(label.rectTransform, 80f, 26f, 4f, 4f);
             return label;
         }
@@ -171,7 +224,7 @@ namespace ArrowQuest.UI
         {
             foreach (Image h in _hearts) Destroy(h.gameObject);
             _hearts.Clear();
-            float size = max > 6 ? 56f : 70f, gap = 8f;
+            float size = SampleLook.Simple ? 58f : (max > 6 ? 56f : 70f), gap = 8f;
             float w = max * size + (max - 1) * gap;
             for (int i = 0; i < max; i++)
             {
@@ -182,15 +235,47 @@ namespace ArrowQuest.UI
             }
         }
 
+        private void HideForSimple()
+        {
+            if (!SampleLook.Simple) return;
+            foreach (Component c in new Component[] { _restart, _rotate, _arrowsLeft, _subtitle, _progressBar, _arrowsLeftBg })
+                if (c != null) c.gameObject.SetActive(false);
+            if (_arrowsLeftBg != null) { Transform b = Root.Find("ArrowsLeftBgBorder"); if (b != null) b.gameObject.SetActive(false); }
+            foreach (Transform ch in Root) if (ch.name.StartsWith("HeartPill")) ch.gameObject.SetActive(!Game.IsTimeAttack);
+            Transform gp = Root.Find("GemPill"); if (gp != null) gp.gameObject.SetActive(false);
+            Transform gpb = Root.Find("GemPillBorder"); if (gpb != null) gpb.gameObject.SetActive(false);
+            if (Game.IsTimeAttack && Game.TimeAttack != null && Game.TimeAttack.Stop > 0 && _subtitle != null)
+            {
+                _subtitle.gameObject.SetActive(true);
+                _subtitle.fontSize = 32f;
+                _subtitle.text = $"Boards {Game.TimeAttack.BoardsCleared} / {Progression.TimeAttackPath.TargetBoards(Game.TimeAttack.Stop)}   |   Score {Game.TimeAttack.Score}";
+                UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -320f), new Vector2(960f, 50f));
+            }
+            if (Game.IsDailyChallenge && _subtitle != null)
+            {
+                int day = Game.DailyChallenge.CompletedToday ? Game.Data.DailyChallengeStreak : Game.DailyChallenge.CurrentStreak + 1;
+                _subtitle.gameObject.SetActive(true);
+                _subtitle.fontSize = 30f;
+                _subtitle.text = $"Today: {Game.DailyChallenge.TodayCoins} coins + {Progression.DailyChallengeManager.GemsForStreak(day)} gems   |   Day {day} streak";
+                UIFactory.Place(_subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -226f), new Vector2(960f, 50f));
+            }
+        }
+
         /// <summary>Re-reads the board (called on every board change).</summary>
         public void Refresh()
+        {
+            RefreshInner();
+            HideForSimple();
+        }
+
+        private void RefreshInner()
         {
             SnakeBoard b = Game.Puzzle != null ? Game.Puzzle.Board : null;
             if (b == null || _title == null) return;
             bool ta = Game.IsTimeAttack && Game.TimeAttack != null;
             if (Game.IsTimeAttack)
             {
-                _title.text = "TIME ATTACK";
+                _title.text = Game.TimeAttack != null && Game.TimeAttack.Stop > 0 ? "STOP " + Game.TimeAttack.Stop : "TIME ATTACK";
                 _subtitle.text = "Beat the clock!";
             }
             else if (Game.IsWeekly)
@@ -206,7 +291,7 @@ namespace ArrowQuest.UI
             }
             else
             {
-                _title.text = "LEVEL " + b.Level.Level;
+                _title.text = Game.MegaName != null ? Game.MegaName : "LEVEL " + b.Level.Level;
                 string area = Game.AreaTheme(LevelCatalog.AreaOf(b.Level.Level)).Title;
                 _subtitle.text = area;
             }
@@ -274,6 +359,31 @@ namespace ArrowQuest.UI
         {
             _tutorialLock = locked;
             Refresh();
+        }
+
+        /// <summary>A short golden cheer ("Bravo!", "Chain x3!") that pops, floats up and fades.</summary>
+        public void ShowCheer(string text)
+        {
+            if (Root == null || !gameObject.activeInHierarchy) return;
+            TextMeshProUGUI t = UIFactory.Heading(Root, text, UITheme.FontTitle * 1.5f, new Color(1f, 0.86f, 0.25f));
+            UIFactory.Place(t.rectTransform, new Vector2(0.5f, 0.64f), Vector2.zero, new Vector2(900f, 200f));
+            t.raycastTarget = false;
+            StartCoroutine(CheerAnim(t));
+        }
+
+        private System.Collections.IEnumerator CheerAnim(TextMeshProUGUI t)
+        {
+            float k = 0f;
+            while (k < 1f && t != null)
+            {
+                k += Time.unscaledDeltaTime / 1.1f;
+                float pop = k < 0.2f ? Mathf.Lerp(0.3f, 1.15f, k / 0.2f) : Mathf.Lerp(1.15f, 1f, Mathf.Clamp01((k - 0.2f) / 0.15f));
+                t.rectTransform.localScale = Vector3.one * pop;
+                t.rectTransform.anchoredPosition = new Vector2(0f, 90f * k);
+                Color c = t.color; c.a = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f; t.color = c;
+                yield return null;
+            }
+            if (t != null) Destroy(t.gameObject);
         }
 
         protected override void Update()

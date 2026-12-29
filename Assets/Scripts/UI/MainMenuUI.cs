@@ -45,10 +45,23 @@ namespace ArrowQuest.UI
 
             _play = UIFactory.Button(Root, "PLAY", UITheme.Green, new Vector2(640f, 180f), () => Game.StartLevel(1), "play", 78f);
             UIFactory.Place(_play.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
+            if (Visuals.SampleLook.IsSampleBuild)
+            {
+                UIButton dense = UIFactory.Button(Root, "DENSE LEVEL 845", UITheme.Blue, new Vector2(560f, 80f), () => Game.PlayDenseSample(), "play", 36f);
+                UIFactory.Place(dense.Rect, new Vector2(0.5f, 0.873f), Vector2.zero, new Vector2(560f, 80f));
+                string[] megaNames = { "BIG 246", "HUGE 467", "GIANT 676" };
+                for (int i = 0; i < megaNames.Length; i++)
+                {
+                    int idx = i;
+                    UIButton mega = UIFactory.Button(Root, megaNames[i], UITheme.Blue, new Vector2(330f, 80f), () => Game.PlayMega(idx), "play", 32f);
+                    UIFactory.Place(mega.Rect, new Vector2(0.5f, 0.915f), new Vector2((i - 1) * 345f, 0f), new Vector2(330f, 80f));
+                }
+            }
             _continue = UIFactory.Button(Root, "CONTINUE", UITheme.Green, new Vector2(640f, 180f), () => Game.Continue(), "play", 70f);
             UIFactory.Place(_continue.Rect, new Vector2(0.5f, 0.45f), Vector2.zero, new Vector2(640f, 180f));
 
-            UIButton worlds = UIFactory.Button(Root, "WORLDS", UITheme.Blue, new Vector2(640f, 130f), () => Game.OpenWorldSelect(), "map", UITheme.FontLarge);
+            bool smp = Visuals.SampleLook.IsSampleBuild;
+            UIButton worlds = UIFactory.Button(Root, smp ? "LEVELS" : "WORLDS", UITheme.Blue, new Vector2(640f, 130f), () => { if (smp) UI.OpenPopup(UI.Levels); else Game.OpenWorldSelect(); }, "map", UITheme.FontLarge);
             UIFactory.Place(worlds.Rect, new Vector2(0.5f, 0.355f), Vector2.zero, new Vector2(640f, 130f));
             _daily = UIFactory.Button(Root, "DAILY CHALLENGE", UITheme.Purple, new Vector2(640f, 120f), () => Game.StartDailyChallenge(), "calendar", UITheme.FontBody);
             UIFactory.Place(_daily.Rect, new Vector2(0.5f, 0.28f), Vector2.zero, new Vector2(640f, 120f));
@@ -79,7 +92,7 @@ namespace ArrowQuest.UI
         {
             RectTransform rt = UIFactory.Rect("StarPill", parent);
             UIFactory.Place(rt, anchor, pos, new Vector2(280f, 96f), anchor);
-            Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
+            Image bg = UIFactory.Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true); UIFactory.Stretch(bg.rectTransform); UIFactory.Gloss(bg);
             UIFactory.Stretch(bg.rectTransform);
             Image star = UIFactory.Image(rt, "Star", TextureFactory.StarSprite, Color.white);
             UIFactory.Place(star.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 2f), new Vector2(96f, 96f));
@@ -99,17 +112,17 @@ namespace ArrowQuest.UI
             int current = Game.Progress.CurrentLevel;
             int world = LevelCatalog.WorldOf(current);
             _continue.SetText("LEVEL " + current);
-            _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count}/{LevelCatalog.TotalLevels} cleared";
+            _progress.text = $"{Game.Worlds[world].Title}: {Game.AreaTheme(LevelCatalog.AreaOf(current)).Title}  •  {Game.Data.LevelStars.Count} cleared";
             _stars.text = Game.Data.TotalStars.ToString();
             int streak = Game.DailyChallenge.CurrentStreak;
             _daily.SetText(Game.DailyChallenge.CompletedToday ? (streak > 1 ? $"DAILY DONE!  {streak} DAYS" : "DAILY DONE!")
                          : streak > 0 ? $"DAILY  •  {streak} DAY STREAK" : "DAILY CHALLENGE");
             bool taOpen = Progression.TimeAttackSession.IsUnlocked(Game.Data.HighestUnlockedLevel);
             _timeAttack.SetText(taOpen ? (Game.Data.TimeAttackBest > 0 ? $"TIME ATTACK  {Game.Data.TimeAttackBest}" : "TIME ATTACK") : $"LEVEL {Progression.TimeAttackSession.UnlockLevel + 1}+");
-            _timeAttack.Background.color = taOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            _timeAttack.Background.color = taOpen ? Color.white : new Color(0.55f, 0.62f, 0.85f, 0.85f);
             bool wkOpen = Progression.WeeklyEventManager.IsUnlocked(Game.Data.HighestUnlockedLevel);
             _weekly.SetText(wkOpen ? $"WEEKLY  {Game.Weekly.Cleared}/{Progression.WeeklyEventManager.LevelsPerWeek}" : $"LEVEL {Progression.WeeklyEventManager.UnlockLevel + 1}+");
-            _weekly.Background.color = wkOpen ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+            _weekly.Background.color = wkOpen ? Color.white : new Color(0.55f, 0.62f, 0.85f, 0.85f);
             RefreshBadges();
             RefreshSound();
         }

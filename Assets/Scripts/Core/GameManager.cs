@@ -123,6 +123,8 @@ namespace ArrowQuest.Core
 
             services.Puzzle.SessionFinished += OnSessionFinished;
             services.Puzzle.ArrowTapped += OnArrowTapped;
+            ShopManager.WandIsWhoosh = SampleLook.Simple; ArrowQuest.Snake.ShapeLibrary.UseObjectMasks = SampleLook.Simple;
+            services.Puzzle.Cheer += t => { if (UI != null && UI.Gameplay != null) UI.Gameplay.ShowCheer(t); };
             services.Puzzle.RotateFailed += () => UI.Toast("No clear way for that arrow. Try another one!");
             ApplyArrowLook();
             services.Puzzle.StateChanged += () => UI.Gameplay.Refresh();
@@ -159,11 +161,21 @@ namespace ArrowQuest.Core
             else
             {
                 OpenMainMenu();
-                if (DailyReward.CanClaim) UI.OpenPopup(UI.DailyReward);
             }
         }
 
         // ------------------------------------------------------------------ Navigation
+        private string _dailyOfferedDay;
+
+        /// <summary>Opens the daily reward by itself the first time the menu is shown on a new day.</summary>
+        private void OfferDailyReward()
+        {
+            string day = System.DateTime.Now.ToString("yyyyMMdd");
+            if (_dailyOfferedDay == day || !DailyReward.CanClaim) return;
+            _dailyOfferedDay = day;
+            UI.OpenPopup(UI.DailyReward);
+        }
+
         public void OpenMainMenu()
         {
             ResumeTime();
@@ -171,15 +183,17 @@ namespace ArrowQuest.Core
             State.Set(GameState.MainMenu);
             Puzzle.Clear();
             Map.Hide();
-            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel));
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel), SampleLook.Simple);
             _s.Rig.SnapNext(); // the map lives far away from the valley: cut, don't fly
             _s.Rig.ShowMenuShot(Vector3.zero);
             Ads.SetContext(AdPlacementContext.MainMenu);
-            UI.ShowScreen(UI.MainMenu);
+            UI.ShowScreen(SampleLook.Simple ? (UIScreen)UI.PathScreen : UI.MainMenu);
+            OfferDailyReward();
         }
 
         public void OpenWorldSelect()
         {
+            if (SampleLook.Simple) { OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             UI.Tutorial.CancelLesson();
             State.Set(GameState.WorldSelect);
             Map.Hide();
@@ -190,6 +204,7 @@ namespace ArrowQuest.Core
         /// <summary>Opens the 3D map of a world at a stage (-1 = the stage of the player's next level there).</summary>
         public void OpenLevelSelect(int world, int stage = -1)
         {
+            if (SampleLook.Simple) { OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             ResumeTime();
             if (!Progress.IsWorldUnlocked(world))
             {
@@ -224,8 +239,21 @@ namespace ArrowQuest.Core
         public void Continue() => StartLevel(Progress.CurrentLevel);
 
         // ------------------------------------------------------------------ Levels
+        /// <summary>True while a level that was already cleared is being played again (Next goes back to the level list).</summary>
+        public bool Replaying;
+
+        /// <summary>Plays a cleared level again. Progress stays where it was; rewards are paid again.</summary>
+        public void ReplayLevel(int level)
+        {
+            if (!Progress.IsLevelUnlocked(level)) return;
+            UI.ClosePopup(UI.Levels);
+            StartLevel(level);
+            Replaying = Progress.IsCompleted(level);
+        }
+
         public void StartLevel(int level)
         {
+            Replaying = false;
             if (!Progress.IsLevelUnlocked(level))
             {
                 UI.Toast($"Level {level} is locked");
@@ -242,8 +270,24 @@ namespace ArrowQuest.Core
             PlayLevel(level);
         }
 
-        private void PlayLevel(int level)
+        /// <summary>Sample app only: jump straight to the dense level 845 (45x45, 103 arrows).</summary>
+        public void PlayDenseSample() => PlayLevel(845);
+
+        /// <summary>Sample app only: a huge picture board (index 0 to 2: 64, 80 or 96 cells wide) played with pan and zoom.</summary>
+        public string MegaName;
+
+        public void PlayMega(int index)
         {
+            MegaName = new[] { "BIG 246", "HUGE 467", "GIANT 676" }[Mathf.Clamp(index, 0, 2)];
+            EndTimeAttack(false);
+            Mode = PlayMode.Level;
+            CurrentTag = LevelTag.None;
+            LoadAndPlay(Levels.Get(845), () => SnakeGenerator.GenerateMega(index));
+        }
+
+        public void PlayLevel(int level)
+        {
+            MegaName = null;
             EndTimeAttack(false);
             Mode = PlayMode.Level;
             CurrentTag = LevelTags.Of(level);
@@ -256,7 +300,7 @@ namespace ArrowQuest.Core
             Mode = PlayMode.Daily;
             CurrentTag = LevelTag.None;
             LevelDefinition def = DailyChallenge.Today();
-            LoadAndPlay(def, () => SnakeLevelCache.Get(DailyChallenge.TodayBoardSeed, LevelTag.None));
+            LoadAndPlay(def, () => SampleLook.Simple ? SnakeGenerator.GenerateDaily(DailyChallenge.TodayBoardLevel, DailyChallenge.TodayObject) : SnakeLevelCache.Get(DailyChallenge.TodayBoardSeed, LevelTag.None));
         }
 
         /// <summary>Plays the next level of this week's event.</summary>
@@ -273,14 +317,65 @@ namespace ArrowQuest.Core
             WeeklyIndex = Weekly.Cleared;
             CurrentTag = WeeklyEventManager.BoardTag(WeeklyIndex);
             int board = WeeklyEventManager.BoardLevel(Weekly.WeekIndex, WeeklyIndex);
+            if (SampleLook.Simple) board = 25 + ((Weekly.WeekIndex * 7 + WeeklyIndex * 11) % 30 + 30) % 30 + WeeklyIndex * 6; // sample: boards sized like normal levels
             var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
             LoadAndPlay(def, () => SnakeLevelCache.Get(board, CurrentTag));
         }
 
         // ------------------------------------------------------------------ Time Attack
-        public void StartTimeAttack()
+        /// <summary>Stop of the Time Attack path being played (0 = a free run).</summary>
+        public int TaStop;
+
+        public int TaStopStars(int stop)
         {
-            if (!TimeAttackSession.IsUnlocked(Data.HighestUnlockedLevel))
+            for (int s = 3; s >= 1; s--) if (Data.ClaimedRewards.Contains(TimeAttackPath.StarKey(stop, s))) return s;
+            return 0;
+        }
+
+        /// <summary>Highest stop passed so far.</summary>
+        public int TaPassed
+        {
+            get { int k = 0; while (TaStopStars(k + 1) > 0) k++; return k; }
+        }
+
+        public void StartTimeAttackStop(int stop)
+        {
+            if (stop < 1 || stop > TaPassed + 1) { UI.Toast("Pass stop " + (TaPassed + 1) + " first"); return; }
+            StartTimeAttack(stop);
+        }
+
+        public void OpenTimeAttackPath()
+        {
+            ResumeTime();
+            UI.Tutorial.CancelLesson();
+            State.Set(GameState.MainMenu);
+            Puzzle.Clear();
+            EndTimeAttack(false);
+            Map.Hide();
+            ApplyWorldScenery(LevelCatalog.AreaOf(Progress.CurrentLevel), SampleLook.Simple);
+            _s.Rig.SnapNext();
+            _s.Rig.ShowMenuShot(Vector3.zero);
+            Ads.SetContext(AdPlacementContext.MainMenu);
+            UI.ShowScreen(UI.TimeAttackPath);
+        }
+
+        /// <summary>Opens a path chest (once). Returns false if it is not open yet or already taken.</summary>
+        public bool ClaimTaChest(int chest)
+        {
+            string key = TimeAttackPath.ChestKey(chest);
+            if (Data.ClaimedRewards.Contains(key) || TaPassed < chest * TimeAttackPath.ChestEvery) return false;
+            if (Rewards.GrantTimeAttack(TimeAttackPath.ChestCoins(chest)) != TransactionResult.Ok) return false;
+            Shop.EarnGems(TimeAttackPath.ChestGems(chest), null);
+            if (TimeAttackPath.IsBigChest(chest)) Data.InvHint += TimeAttackPath.BigChestHints;
+            Data.ClaimedRewards.Add(key);
+            Audio.Play(Sfx.Coin);
+            _s.Save.SaveNow();
+            return true;
+        }
+
+        public void StartTimeAttack(int stop = 0)
+        {
+            if (!SampleLook.Simple && !TimeAttackSession.IsUnlocked(Data.HighestUnlockedLevel))
             {
                 UI.Toast($"Clear level {TimeAttackSession.UnlockLevel} to unlock Time Attack");
                 return;
@@ -288,7 +383,8 @@ namespace ArrowQuest.Core
             EndTimeAttack(false);
             Mode = PlayMode.TimeAttack;
             CurrentTag = LevelTag.None;
-            TimeAttack = new TimeAttackSession(System.Environment.TickCount & 0x7FFFFFFF);
+            TaStop = stop;
+            TimeAttack = new TimeAttackSession(System.Environment.TickCount & 0x7FFFFFFF, stop);
             Data.TimeAttackPlays++;
             var def = new LevelDefinition { Number = 0, WorldIndex = -1, CoinReward = 0, TwoStarBonus = 0, ThreeStarBonus = 0 };
             LoadAndPlay(def, () => TimeAttack.NextBoard());
@@ -306,6 +402,8 @@ namespace ArrowQuest.Core
             TimeAttack.OnBoardCleared();
             Audio.Play(Sfx.Star, 1f, 1.2f);
             UI.Toast($"+{TimeAttackSession.ClearBonusSeconds:0} seconds!", 1f);
+            if (TimeAttack.Stop > 0 && TimeAttack.BoardsCleared == TimeAttackPath.TargetBoards(TimeAttack.Stop))
+                UI.Toast("Stop passed! Keep going for more stars", 1.6f);
             int area = LevelCatalog.AreaOf(Progress.CurrentLevel);
             Puzzle.Load(CurrentLevel, TimeAttack.NextBoard(), AreaTheme(area), Shop.CurrentTheme);
         }
@@ -317,7 +415,13 @@ namespace ArrowQuest.Core
             int prevBest = Data.TimeAttackBest;
             bool newBest = ta.Score > prevBest;
             if (newBest) Data.TimeAttackBest = ta.Score;
-            int coins = TimeAttackSession.CoinsFor(ta.Score);
+            int stop = ta.Stop, stopStars = stop > 0 ? TimeAttackPath.StarsFor(stop, ta.BoardsCleared) : 0, chestOpened = 0;
+            int coins = stop > 0 ? TimeAttackPath.CoinsFor(stop, stopStars) : TimeAttackSession.CoinsFor(ta.Score);
+            if (stop > 0 && stopStars > 0)
+            {
+                if (TaStopStars(stop) < stopStars) Data.ClaimedRewards.Add(TimeAttackPath.StarKey(stop, stopStars));
+                chestOpened = stop % TimeAttackPath.ChestEvery == 0 ? stop / TimeAttackPath.ChestEvery : 0;
+            }
             if (coins > 0 && Rewards.GrantTimeAttack(coins) != TransactionResult.Ok) coins = 0;
             int gems = TimeAttackSession.GemsFor(ta.Score, prevBest);
             if (gems > 0 && Shop.EarnGems(gems, null) != TransactionResult.Ok) gems = 0;
@@ -332,6 +436,7 @@ namespace ArrowQuest.Core
             yield return new WaitForSecondsRealtime(0.6f);
             UI.TimeAttackResult.Present(ta.Score, prevBest, newBest, ta.BoardsCleared, coins, gems + Achievements.LastGems,
                 unlocked.ConvertAll(a => a.Title).ToArray());
+            if (stop > 0) UI.TimeAttackResult.SetStop(stop, stopStars, TimeAttackPath.TargetBoards(stop), ta.BoardsCleared, chestOpened);
             UI.ShowScreen(UI.TimeAttackResult);
             TimeAttack = null;
             Puzzle.QuickMode = false;
@@ -408,7 +513,8 @@ namespace ArrowQuest.Core
                          : LevelCatalog.AreaOf(Progress.CurrentLevel);
                 if (def.Number > 0) CurrentStage = LevelCatalog.StageOf(def.Number);
                 Map.Hide();
-                ApplyWorldScenery(area);
+                SampleLook.PlainLevel = Mode == PlayMode.Level;
+                ApplyWorldScenery(area, SampleLook.Simple || (SampleLook.IsSampleLevel(def.Number) && Mode == PlayMode.Level));
                 _s.Rig.SnapNext();
                 Puzzle.QuickMode = IsTimeAttack;
                 ApplyArrowLook();
@@ -440,8 +546,9 @@ namespace ArrowQuest.Core
         {
             if (IsWeekly) { if (Weekly.AllCleared) OpenMainMenu(); else StartWeekly(); return; }
             if (Mode != PlayMode.Level || CurrentLevel == null) { OpenLevelSelect(CurrentWorld); return; }
+            if (Replaying) { Replaying = false; OpenMainMenu(); UI.OpenPopup(UI.Levels); return; }
             int next = CurrentLevel.Number + 1;
-            if (!Levels.Exists(next)) { UI.Toast("You finished every level. Amazing!"); OpenMainMenu(); return; }
+            if (!Levels.Exists(next)) { UI.Toast("More levels are coming soon!"); OpenMainMenu(); return; }
             if (LevelCatalog.StartsArea(next))
             {
                 // A new 3D environment every 10 levels: show its map and celebrate.
@@ -503,7 +610,7 @@ namespace ArrowQuest.Core
             if (IsTimeAttack) { UI.Toast("No boosters in Time Attack"); return; }
             if (!Puzzle.ConsumeFree(p) && !Shop.ConsumeOwned(p))
             {
-                UI.Toast($"No {p} left. Get more in the shop!");
+                UI.Toast($"No {ShopManager.NameOf(p)} left. Get more in the shop!");
                 OpenShop();
                 return;
             }
@@ -524,6 +631,36 @@ namespace ArrowQuest.Core
             UI.ClosePopup(UI.Shop);
             if (State.Current == GameState.Playing && Puzzle.Board != null && !Puzzle.Board.Won && !Puzzle.Board.Lost) Puzzle.InputEnabled = true;
             if (State.Current == GameState.Playing) UI.Gameplay.Refresh();
+        }
+
+        /// <summary>Out-of-lives popup: pay coins and continue with every heart back.</summary>
+        public bool ReviveFullWithCoins()
+        {
+            if (Shop.BuyFullLives() != TransactionResult.Ok)
+            {
+                UI.Toast($"You need {ShopManager.FullLivesPrice} coins");
+                Audio.Play(Sfx.Blocked);
+                return false;
+            }
+            ResumeAfterRevive(true);
+            return true;
+        }
+
+        /// <summary>Out-of-lives popup: watch a rewarded video for +1 life (button only drawn when the ad switch is on).</summary>
+        public void ReviveWithAd()
+        {
+            if (!Ads.CanShowRewarded) { UI.Toast("No video ready, try again"); return; }
+            Ads.ShowRewarded(earned => { if (earned) ResumeAfterRevive(false); });
+        }
+
+        private void ResumeAfterRevive(bool full)
+        {
+            _s.Save.SaveNow();
+            State.Set(GameState.Playing);
+            Ads.SetContext(AdPlacementContext.ActiveGameplay);
+            UI.ShowScreen(UI.Gameplay);
+            if (full) Puzzle.ReviveFull(); else Puzzle.Revive();
+            Audio.Play(Sfx.Unlock);
         }
 
         /// <summary>Out of hearts: buy one more heart and keep going.</summary>
@@ -573,6 +710,7 @@ namespace ArrowQuest.Core
 
         private void OnApplicationFocus(bool focus)
         {
+            if (focus && State.Current == GameState.MainMenu && !UI.AnyPopupOpen) OfferDailyReward();
             if (!focus && Application.platform == RuntimePlatform.WebGLPlayer && State.Current == GameState.Playing && !TutorialActive) Pause();
         }
 
@@ -647,9 +785,9 @@ namespace ArrowQuest.Core
                 LastShareText = ShareCard.ForLevel(title, stars, Mathf.Max(0, board.Hearts - board.BoughtBack), board.MaxHearts,
                     result.Seconds, Data.WinStreak, "wins in a row");
                 result.Completion = Progress.RecordCompletion(CurrentLevel.Number, stars);
-                result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld);
+                result.Reward = Rewards.GrantLevelReward(CurrentLevel, stars, result.Completion.CompletedWorld, !result.Completion.FirstCompletion);
                 result.HasNextLevel = Levels.Exists(CurrentLevel.Number + 1);
-                result.Gems = Shop.GrantLevelGems(CurrentLevel.Number, stars);
+                result.Gems = Shop.GrantLevelGems(CurrentLevel.Number, stars, !result.Completion.FirstCompletion);
                 if (CurrentLevel.Number == 1) Data.TutorialCompleted = true;
             }
             long before = Currency.Balance;
@@ -695,6 +833,15 @@ namespace ArrowQuest.Core
             }
             UI.Toast(r == DailyClaimResult.ClockMovedBackwards ? "Your device date looks wrong" : "Already claimed today. Come back tomorrow!");
             return 0;
+        }
+
+        public bool ClaimPathGift(string key, int coins)
+        {
+            TransactionResult r = Currency.Earn(coins, CoinSource.Milestone, key);
+            if (r != TransactionResult.Ok) return false;
+            Audio.Play(Sfx.Coin);
+            _s.Save.SaveNow();
+            return true;
         }
 
         public bool ClaimChest(int world, int chest)
@@ -750,23 +897,30 @@ namespace ArrowQuest.Core
         public void SaveNow() => _s.Save.SaveNow();
 
         // ------------------------------------------------------------------ Environment
-        private void ApplyAtmosphere(int area)
+        private const int SampleKey = 9000;
+
+        private WorldData ThemeOf(int area, bool sample) => sample ? SampleLook.ThemeFor(AreaTheme(area)) : AreaTheme(area);
+
+        private void ApplyAtmosphere(int area, bool sample = false)
         {
-            if (_atmosphereWorld == area) return;
-            _atmosphereWorld = area;
-            _s.Environment.ApplyAtmosphere(AreaTheme(area));
+            int key = sample ? SampleKey : area;
+            if (_atmosphereWorld == key) return;
+            _atmosphereWorld = key;
+            _s.Environment.ApplyAtmosphere(ThemeOf(area, sample));
         }
 
         /// <summary>Shows (building on first use) the gameplay-area scenery of an area. Keeps a few cached.</summary>
-        private void ApplyWorldScenery(int world)
+        private void ApplyWorldScenery(int world, bool sample = false)
         {
-            ApplyAtmosphere(world);
-            if (!_gameplayScenery.ContainsKey(world))
+            ApplyAtmosphere(world, sample);
+            _s.Environment.SetBackdrop(sample);
+            int key = sample ? SampleKey : world;
+            if (!_gameplayScenery.ContainsKey(key))
             {
                 if (_gameplayScenery.Count >= 3)
                 {
                     int drop = -1;
-                    foreach (int k in _gameplayScenery.Keys) if (k != world && (drop < 0 || Mathf.Abs(k - world) > Mathf.Abs(drop - world))) drop = k;
+                    foreach (int k in _gameplayScenery.Keys) if (k != key && (drop < 0 || Mathf.Abs(k - key) > Mathf.Abs(drop - key))) drop = k;
                     if (drop >= 0) { Destroy(_gameplayScenery[drop].gameObject); _gameplayScenery.Remove(drop); }
                 }
                 // Boards grow from 10 to 48 cells, so keep the largest board of this area (its last level)
@@ -797,9 +951,11 @@ namespace ArrowQuest.Core
                         return false;
                     }
                 };
-                _gameplayScenery[world] = _s.Environment.BuildScenery(transform, AreaTheme(world), area);
+                _gameplayScenery[key] = sample
+                    ? new GameObject("SampleScenery").transform // the painted backdrop replaces the 3D scenery
+                    : _s.Environment.BuildScenery(transform, ThemeOf(world, sample), area);
             }
-            foreach (KeyValuePair<int, Transform> kv in _gameplayScenery) kv.Value.gameObject.SetActive(kv.Key == world);
+            foreach (KeyValuePair<int, Transform> kv in _gameplayScenery) kv.Value.gameObject.SetActive(kv.Key == key);
         }
 
         // ------------------------------------------------------------------ Back button

@@ -59,7 +59,7 @@ namespace ArrowQuest.Snake
         public string TierName => TierNames[Tier];
 
         public const int MaxLevel = 999;
-        public const int MinBoard = 10, MaxBoard = 48;
+        public const int MinBoard = 10, MaxBoard = 48, SampleMaxBoard = 60;
 
         public static int TierOf(int level)
         {
@@ -76,7 +76,7 @@ namespace ArrowQuest.Snake
             SnakeConfig c = Base(level);
             c.Tag = tag;
             if (tag == LevelTag.None) return c;
-            c.N = Math.Min(MaxBoard, c.N + LevelTags.BoardBonus(tag, level));
+            c.N = Math.Min(ShapeLibrary.UseObjectMasks ? SampleMaxBoard : MaxBoard, c.N + LevelTags.BoardBonus(tag, level));
             if (tag == LevelTag.SuperHard || tag == LevelTag.Extreme || tag == LevelTag.SuperExtreme)
             {
                 c.MaxLen = Math.Min(48, c.MaxLen + 4);
@@ -92,6 +92,7 @@ namespace ArrowQuest.Snake
             int t = TierOf(level);
             double p = Math.Pow((Math.Max(1, level) - 1) / (double)(MaxLevel - 1), .55);
             int n = (int)Math.Round(MinBoard + (MaxBoard - MinBoard) * Math.Min(1, p));
+            if (ShapeLibrary.UseObjectMasks && level > 3) n = Math.Min(SampleMaxBoard, (int)Math.Round(n * 1.5 + 4)); // sample: fuller, wider boards
             return new SnakeConfig
             {
                 N = n,
@@ -127,13 +128,14 @@ namespace ArrowQuest.Snake
         /// Picture mask for a level. <paramref name="minFill"/> is the share of the board the picture
         /// must cover; special levels ask for a fuller picture so their big board is really packed.
         /// </summary>
-        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n, double minFill)
+        public static (string name, ShapeTest test, int flip, bool[,] mask) MakeShape(int level, int n, double minFill, string forced = null)
         {
             var R = new SnakeRandom(Seed(level * 7919L, 13));
             ShapeLibrary.Named[] shapes = ShapeLibrary.Shapes;
             var order = new List<int>(); for (int i = 0; i < shapes.Length; i++) order.Add(i);
             new SnakeRandom(Seed((level - 1) / shapes.Length * 31L, 7)).Shuffle(order);
             bool dense = minFill > 0.12;
+            if (ShapeLibrary.UseObjectMasks && level > 3 && minFill < 0.32) minFill = 0.32; // sample: pictures fill the board well
             (string, ShapeTest, int, bool[,]) best = default;
             int bestCount = -1;
             for (int tries = 0; ; tries++)
@@ -144,7 +146,9 @@ namespace ArrowQuest.Snake
                 else if (level % 3 == 0 || tries > 0) s = ShapeLibrary.Family(R);
                 else s = shapes[order[(level - 1) % shapes.Length]];
                 if (level <= 3) s = shapes[new[] { 0, 2, 18 }[level - 1]]; // heart, star, diamond to start
+                if (forced != null && tries == 0 && ShapeLibrary.TryObject(forced, out ShapeTest forcedTest)) s = new ShapeLibrary.Named(forced, forcedTest);
                 int flip = R.Next() < .3 ? -1 : 1;
+                if (ShapeLibrary.TryObject(s.Name, out ShapeTest objTest)) { s = new ShapeLibrary.Named(s.Name, objTest); flip = 1; }
                 var m = new bool[n, n];
                 int count = 0;
                 for (int r = 0; r < n; r++)
@@ -167,6 +171,45 @@ namespace ArrowQuest.Snake
             var R = new SnakeRandom(Seed(level * 2654435761L, 4099));
             var (name, test, flip, m) = MakeShape(level, cfg.N, tag == LevelTag.None ? 0.12 : 0.42);
             return Build(level, cfg, R, name, test, flip, m);
+        }
+
+        /// <summary>Objects the Daily Challenge cycles through (one per day).</summary>
+        public static readonly string[] DailyObjects =
+        {
+            "Apple", "Hammer", "Banana", "Carrot", "Pear", "Cherries", "Mushroom", "Donut", "Pumpkin", "Cupcake", "Ice cream", "Gift", "Balloon", "Crown",
+            "Key", "Cup", "Bell", "Star", "Gem", "Trophy", "Light bulb", "Heart", "Diamond", "Tree", "House", "Acorn", "Cat", "Bear", "Snail", "Butterfly",
+            "Rocket", "Fish", "Lighthouse", "Sailboat", "Flower", "Anchor", "Moon", "Umbrella", "Guitar", "Cactus"
+        };
+
+        /// <summary>Daily Challenge board: one big object (cut from its outline), sized like a normal level of number <paramref name="boardLevel"/>.</summary>
+        public static SnakeLevel GenerateDaily(int boardLevel, string objectName)
+        {
+            SnakeConfig cfg = SnakeConfig.For(boardLevel, LevelTag.None);
+            var R = new SnakeRandom(Seed(boardLevel * 2654435761L, 4099));
+            var (name, test, flip, m) = MakeShape(boardLevel, cfg.N, 0.32, objectName);
+            return Build(boardLevel, cfg, R, name, test, flip, m);
+        }
+
+        /// <summary>Number of mega boards (picture levels far bigger than the normal 48x48 limit).</summary>
+        public const int MegaCount = 3;
+
+        /// <summary>
+        /// A huge picture board for pan-and-zoom play: 64, 80 or 96 cells wide, short arrows packed
+        /// tightly into a big picture. Solvable by construction, like every generated board.
+        /// </summary>
+        public static SnakeLevel GenerateMega(int index)
+        {
+            index = Math.Max(0, Math.Min(MegaCount - 1, index));
+            int n = 64 + 16 * index;
+            var cfg = new SnakeConfig
+            {
+                N = n, Tier = 2, MinLen = 3, MaxLen = 8 + index, Hearts = 3,
+                Hints = 6, Pulls = 4, Erasers = 3, RayW = 0.28, Turn = 0.5, Tag = LevelTag.None
+            };
+            int shapeSeed = 211 + index * 97;
+            var R = new SnakeRandom(Seed(shapeSeed * 2654435761L, 9173 + index));
+            var (name, test, flip, m) = MakeShape(shapeSeed, n, 0.5);
+            return Build(845, cfg, R, name, test, flip, m);
         }
 
         /// <summary>

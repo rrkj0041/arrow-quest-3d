@@ -17,6 +17,8 @@ namespace ArrowQuest.UI
             RectTransform panel = UIFactory.Panel(root, size, UITheme.PanelTop, UITheme.PanelBottom);
             UIFactory.Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), size);
 
+            if (Visuals.SampleLook.Enabled) panel.gameObject.AddComponent<PopupBounce>();
+
             Image ribbon = UIFactory.Image(panel, "Ribbon", Visuals.TextureFactory.RoundedRect, Color.white, true);
             UIFactory.Place(ribbon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(size.x * 0.78f, 130f));
             ribbon.gameObject.AddComponent<UIGradient>().Set(UITheme.Lighten(UITheme.Ribbon, 0.2f), UITheme.Darken(UITheme.Ribbon, 0.85f));

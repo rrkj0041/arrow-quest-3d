@@ -21,6 +21,9 @@ namespace ArrowQuest.EditorTools
     /// </summary>
     public static class BuildScript
     {
+        private static bool _sampleBuild;
+        private static string[] _oldDefs;
+
         [MenuItem("Arrow Quest/Build/WebGL", priority = 20)]
         public static void BuildWebGL() =>
             Build(BuildTarget.WebGL, "Builds/WebGL/ArrowQuest3D", () => { });
@@ -32,6 +35,38 @@ namespace ArrowQuest.EditorTools
                 EditorUserBuildSettings.buildAppBundle = false;
                 ApplySigningFromEnvironment();
             });
+
+        /// <summary>Test APK of the sample look under its own package id and name, so the installed Slinqo and its progress stay untouched.</summary>
+        [MenuItem("Arrow Quest/Build/Android APK (Slinqo Sample)", priority = 24)]
+        public static void BuildAndroidSampleApk()
+        {
+            _sampleBuild = true;
+            string oldName = PlayerSettings.productName;
+            string oldId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            try
+            {
+                PlayerSettings.productName = "Slinqo Sample";
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slinqo.game.sample");
+                PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android, out string[] oldDefs);
+                var withSample = new System.Collections.Generic.List<string>(oldDefs);
+                if (!withSample.Contains("SLINQO_SAMPLE")) withSample.Add("SLINQO_SAMPLE");
+                PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, withSample.ToArray());
+                _oldDefs = oldDefs;
+                Build(BuildTarget.Android, "Builds/Android/SlinqoSample.apk", () =>
+                {
+                    EditorUserBuildSettings.buildAppBundle = false;
+                    ApplySigningFromEnvironment();
+                });
+            }
+            finally
+            {
+                if (_oldDefs != null) PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, _oldDefs);
+                _oldDefs = null;
+                _sampleBuild = false;
+                PlayerSettings.productName = oldName;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, oldId);
+            }
+        }
 
         [MenuItem("Arrow Quest/Build/Android App Bundle (AAB, release)", priority = 22)]
         public static void BuildAndroidAab() =>
@@ -50,6 +85,12 @@ namespace ArrowQuest.EditorTools
         private static void Build(BuildTarget target, string location, Action prepare)
         {
             ProjectSetup.ConfigurePlayer();
+            if (_sampleBuild)
+            {
+                // ConfigurePlayer resets the identity, so apply the sample identity after it.
+                PlayerSettings.productName = "Slinqo Sample";
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slinqo.game.sample");
+            }
             if (!File.Exists(ProjectSetup.ScenePath)) ProjectSetup.Run();
 
             if (!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target), target))

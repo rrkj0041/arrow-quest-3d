@@ -44,6 +44,7 @@ namespace ArrowQuest.UI
         public static AudioManager Audio;
         private Vector3 _baseScale = Vector3.one;
         private bool _pressed;
+        private float _k = 1f, _vel;
         private Button _button;
 
         private void Awake()
@@ -57,6 +58,7 @@ namespace ArrowQuest.UI
             if (_button != null && !_button.interactable) return;
             _pressed = true;
             Audio?.Play(Sfx.Click);
+            Gameplay.Haptics.Light();
         }
 
         public void OnPointerUp(PointerEventData eventData) => _pressed = false;
@@ -64,13 +66,19 @@ namespace ArrowQuest.UI
 
         private void Update()
         {
-            Vector3 target = _pressed ? _baseScale * 0.92f : _baseScale;
-            transform.localScale = Vector3.Lerp(transform.localScale, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 25f));
+            // Spring: squashes on press, overshoots a little on release.
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+            float target = _pressed ? 0.90f : 1f;
+            _vel += (target - _k) * 520f * dt;
+            _vel *= Mathf.Exp(-15f * dt);
+            _k += _vel * dt;
+            transform.localScale = _baseScale * _k;
         }
 
         private void OnDisable()
         {
             _pressed = false;
+            _k = 1f; _vel = 0f;
             transform.localScale = _baseScale;
         }
     }
@@ -114,6 +122,23 @@ namespace ArrowQuest.UI
                     }
                     if (builtin != null) _font = TMP_FontAsset.CreateFontAsset(builtin);
                     if (_font == null) Debug.LogError("[ArrowQuest] No TextMeshPro font available. Import TMP Essential Resources (Window > TextMeshPro).");
+                }
+                if (_font != null)
+                {
+                    try
+                    {
+                        Font ttf = Resources.Load<Font>("Fonts/LilitaOne-Regular");
+                        if (ttf != null)
+                        {
+                            TMP_FontAsset round = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
+                            if (round != null)
+                            {
+                                round.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { _font };
+                                _font = round;
+                            }
+                        }
+                    }
+                    catch (Exception e) { Debug.LogWarning("[ArrowQuest] Rounded font unavailable: " + e.Message); }
                 }
                 return _font;
             }
@@ -204,6 +229,36 @@ namespace ArrowQuest.UI
             return bg;
         }
 
+        /// <summary>Sample look: turns a flat dark HUD plate into a glossy purple plate with a light border and a shine band.</summary>
+        public static void Gloss(Image bg)
+        {
+            if (!Visuals.SampleLook.Enabled || bg == null) return;
+            Transform parent = bg.transform.parent;
+            bool simple = Visuals.SampleLook.Simple;
+            Image border = Image(parent, bg.name + "Border", TextureFactory.RoundedRect, simple ? new Color(1f, 1f, 1f, 0.95f) : new Color(0.62f, 0.92f, 1f, 0.95f), true);
+            border.transform.SetSiblingIndex(bg.transform.GetSiblingIndex());
+            RectTransform br = border.rectTransform, r = bg.rectTransform;
+            br.anchorMin = r.anchorMin; br.anchorMax = r.anchorMax; br.pivot = r.pivot;
+            br.anchoredPosition = r.anchoredPosition; br.sizeDelta = r.sizeDelta + new Vector2(8f, 8f);
+            if (r.anchorMin != r.anchorMax) { br.offsetMin = r.offsetMin - new Vector2(4f, 4f); br.offsetMax = r.offsetMax + new Vector2(4f, 4f); }
+            bg.color = Color.white;
+            if (simple) { var sg = bg.GetComponent<UIGradient>() ?? bg.gameObject.AddComponent<UIGradient>(); sg.Set(new Color(0.47f, 0.78f, 1f), new Color(0.16f, 0.43f, 0.9f)); }
+            else if (bg.GetComponent<UIGradient>() == null) bg.gameObject.AddComponent<UIGradient>().Set(new Color(0.40f, 0.30f, 0.86f), new Color(0.13f, 0.09f, 0.45f));
+            Image shine = Image(bg.transform, "Shine", TextureFactory.RoundedRect, new Color(1f, 1f, 1f, 0.20f), true);
+            RectTransform sr = shine.rectTransform;
+            sr.anchorMin = new Vector2(0f, 0.5f); sr.anchorMax = new Vector2(1f, 1f);
+            sr.offsetMin = new Vector2(8f, 0f); sr.offsetMax = new Vector2(-8f, -5f);
+        }
+
+        /// <summary>Sample look: white glass edge around a button.</summary>
+        private static void AddGlassEdge(RectTransform rt)
+        {
+            if (!Visuals.SampleLook.Simple) return;
+            var o = rt.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            o.effectColor = new Color(1f, 1f, 1f, 0.9f);
+            o.effectDistance = new Vector2(3f, -3f);
+        }
+
         /// <summary>Rounded glossy card with border, like the reference victory panel.</summary>
         public static RectTransform Panel(Transform parent, Vector2 size, Color top, Color bottom, string name = "Panel")
         {
@@ -211,7 +266,7 @@ namespace ArrowQuest.UI
             root.sizeDelta = size;
             Image border = Image(root, "Border", TextureFactory.RoundedRect, UITheme.PanelBorder, true);
             Stretch(border.rectTransform, -10, -10, -10, -10);
-            border.gameObject.AddComponent<UIGradient>().Set(Color.white, new Color(0.75f, 0.72f, 0.95f));
+            border.gameObject.AddComponent<UIGradient>().Set(Color.white, Visuals.SampleLook.Simple ? Color.white : new Color(0.75f, 0.72f, 0.95f));
             Image body = Image(root, "Body", TextureFactory.RoundedRect, Color.white, true);
             Stretch(body.rectTransform);
             body.gameObject.AddComponent<UIGradient>().Set(top, bottom);
@@ -240,6 +295,7 @@ namespace ArrowQuest.UI
             button.colors = cb;
             if (onClick != null) button.onClick.AddListener(() => onClick());
             rt.gameObject.AddComponent<UIButtonFx>();
+            AddGlassEdge(rt);
 
             var handle = rt.gameObject.AddComponent<UIButton>();
             handle.Button = button;
@@ -277,6 +333,7 @@ namespace ArrowQuest.UI
             button.targetGraphic = bg;
             if (onClick != null) button.onClick.AddListener(() => onClick());
             rt.gameObject.AddComponent<UIButtonFx>();
+            AddGlassEdge(rt);
 
             var handle = rt.gameObject.AddComponent<UIButton>();
             handle.Button = button;
@@ -310,9 +367,10 @@ namespace ArrowQuest.UI
             Place(rt, anchor, position, new Vector2(300f, 96f), anchor);
             Image bg = Image(rt, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             Stretch(bg.rectTransform);
+            Gloss(bg);
             Image coin = Image(rt, "Coin", TextureFactory.CoinSprite, Color.white);
             Place(coin.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 0f), new Vector2(104f, 104f));
-            TextMeshProUGUI label = Text(rt, "0", UITheme.FontBody, Color.white, TextAlignmentOptions.Right);
+            TextMeshProUGUI label = Text(rt, "0", UITheme.FontBody, UITheme.PlateText, TextAlignmentOptions.Right);
             Stretch(label.rectTransform, 100f, 30f, 6f, 6f);
             var counter = rt.gameObject.AddComponent<CoinCounter>();
             counter.Label = label;

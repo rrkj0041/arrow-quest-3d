@@ -118,6 +118,8 @@ namespace ArrowQuest.Core
             ui.Build(game);
             StartCoroutine(game.Boot());
             if (tourFolder != null) gameObject.AddComponent<ScreenshotTour>().Begin(game, tourFolder);
+            string showcase = BackdropShowcase.RequestedFolder();
+            if (showcase != null) gameObject.AddComponent<BackdropShowcase>().Begin(env, materials, cam, showcase);
         }
     }
 }

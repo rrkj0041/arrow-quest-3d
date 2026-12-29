@@ -43,6 +43,9 @@ namespace ArrowQuest.UI
         public SettingsUI Settings { get; private set; }
         public DailyRewardUI DailyReward { get; private set; }
         public AchievementsUI Achievements { get; private set; }
+        public LevelsUI Levels { get; private set; }
+        public PathUI PathScreen { get; private set; }
+        public TimeAttackPathUI TimeAttackPath { get; private set; }
         public AreaUnlockedUI AreaUnlocked { get; private set; }
         public TutorialOverlay Tutorial { get; private set; }
         public LevelIntroUI LevelIntro { get; private set; }
@@ -91,6 +94,9 @@ namespace ArrowQuest.UI
             Settings = AddScreen<SettingsUI>("Settings");
             DailyReward = AddScreen<DailyRewardUI>("DailyReward");
             Achievements = AddScreen<AchievementsUI>("Achievements");
+            Levels = AddScreen<LevelsUI>("Levels");
+            PathScreen = AddScreen<PathUI>("Path");
+            TimeAttackPath = AddScreen<TimeAttackPathUI>("TimeAttackPath");
             AreaUnlocked = AddScreen<AreaUnlockedUI>("AreaUnlocked");
             TimeAttackResult = AddScreen<TimeAttackResultUI>("TimeAttackResult");
             WeeklyEvent = AddScreen<WeeklyEventUI>("WeeklyEvent");
@@ -247,6 +253,7 @@ namespace ArrowQuest.UI
 
         private void Update()
         {
+            if (Tutorial != null) Tutorial.SetSuppressed(AnyPopupOpen || CurrentScreen == Retry);
             if (_spinner != null && _fader.gameObject.activeSelf) _spinner.Rotate(0f, 0f, -180f * Time.unscaledDeltaTime);
         }
 

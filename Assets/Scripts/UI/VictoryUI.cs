@@ -23,6 +23,23 @@ namespace ArrowQuest.UI
         private CoinCounter _coins;
         private UIButton _next, _retry, _map, _share;
         private Coroutine _sequence;
+        private UIButton _x3;
+        private bool _x3Done;
+
+        /// <summary>Rewarded "claim x3": two more helpings of the level reward. Button only exists while the ad switch is on.</summary>
+        private void ClaimX3()
+        {
+            if (_x3Done || _result.IsDaily || _result.IsWeekly || _result.Reward.Total <= 0) return;
+            if (!Game.Ads.CanShowRewarded) { Game.UI.Toast("No video ready, try again"); return; }
+            Game.Ads.ShowRewarded(earned =>
+            {
+                if (!earned || _x3Done) return;
+                _x3Done = true;
+                Game.Currency.Earn(_result.Reward.Total * 2, Economy.CoinSource.DoubleReward);
+                _coins.SetTarget(Game.Currency.Balance);
+                _x3.gameObject.SetActive(false);
+            });
+        }
 
         protected override void Build()
         {
@@ -38,7 +55,7 @@ namespace ArrowQuest.UI
 
             // The panel sits low so the 3D picture model can be admired above it.
             _panel = UIFactory.Panel(Root, new Vector2(900f, 1060f), UITheme.PanelTop, UITheme.PanelBottom);
-            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f), new Vector2(900f, 1060f));
+            UIFactory.Place(_panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -395f), new Vector2(900f, 1060f));
             PopTarget = _panel;
 
             Image ribbon = UIFactory.Image(_panel, "Ribbon", TextureFactory.RoundedRect, Color.white, true);
@@ -54,12 +71,16 @@ namespace ArrowQuest.UI
             _sub = UIFactory.Text(_panel, "", UITheme.FontBody, Color.white);
             UIFactory.Place(_sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(800f, 64f));
             _rewardText = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.TextSoft, TextAlignmentOptions.Center, false);
-            UIFactory.Place(_rewardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(800f, 180f));
+            _rewardText.enableAutoSizing = true; _rewardText.fontSizeMin = 28f; _rewardText.fontSizeMax = 46f;
+            UIFactory.Place(_rewardText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -585f), new Vector2(800f, 230f));
             _extra = UIFactory.Text(_panel, "", UITheme.FontSmall, UITheme.Gold);
-            UIFactory.Place(_extra.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -680f), new Vector2(800f, 60f));
+            UIFactory.Place(_extra.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -726f), new Vector2(800f, 48f));
 
             _next = UIFactory.Button(_panel, "NEXT", UITheme.Green, new Vector2(640f, 160f), () => Game.NextLevel(), "play", 64f);
             UIFactory.Place(_next.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(640f, 160f));
+            _x3 = UIFactory.Button(_panel, "CLAIM x3  (video)", UITheme.Orange, new Vector2(560f, 110f), ClaimX3, "play", 40f);
+            UIFactory.Place(_x3.Rect, new Vector2(0.5f, 0f), new Vector2(0f, 400f), new Vector2(560f, 110f));
+            _x3.gameObject.SetActive(false);
             _retry = UIFactory.RoundButton(_panel, "restart", UITheme.Purple, 120f, () => Game.RetryLevel());
             UIFactory.Place(_retry.Rect, new Vector2(0.5f, 0f), new Vector2(-170f, 85f), new Vector2(120f, 120f));
             _map = UIFactory.RoundButton(_panel, "map", UITheme.Blue, 120f, () => Game.QuitToMap());
@@ -84,6 +105,7 @@ namespace ArrowQuest.UI
             _sub.text = _result.IsDaily || _result.IsWeekly ? $"You revealed: {_result.PictureName}" : $"Level {_result.Level}  •  You revealed: {_result.PictureName}";
             _rewardText.text = BuildRewardLines();
             _extra.text = "";
+            _x3Done = false;
             if (_result.NewAchievements != null && _result.NewAchievements.Length > 0)
                 _extra.text = "Achievement: " + string.Join(", ", _result.NewAchievements);
             else if (!_result.IsDaily && _result.Completion.CompletedWorld)
@@ -151,6 +173,7 @@ namespace ArrowQuest.UI
             _next.gameObject.SetActive(on);
             _map.gameObject.SetActive(on);
             _share.gameObject.SetActive(on);
+            _x3.gameObject.SetActive(on && !_x3Done && !_result.IsDaily && !_result.IsWeekly && _result.Reward.Total > 0 && Game.Ads.RewardedButtonsVisible);
             if (!_result.IsDaily && !_result.IsWeekly) _retry.gameObject.SetActive(on);
         }
 
@@ -165,9 +188,12 @@ namespace ArrowQuest.UI
                 s.sprite = TextureFactory.StarSprite;
                 Game.Audio.Play(Sfx.Star, 1f, 1f + i * 0.12f);
                 Haptics.Light();
+                if (i == 0) UIConfetti.Burst(Root, new Vector2(0f, 120f), 40);
                 yield return Tween.Run(0.28f, Ease.OutBack, k => s.transform.localScale = Vector3.one * Mathf.LerpUnclamped(2f, 1f, k));
                 yield return new WaitForSecondsRealtime(0.08f);
             }
+            if (stars >= 3) { UIConfetti.Burst(Root, new Vector2(0f, 120f), 70); Haptics.Success(); }
+            else Haptics.Medium();
             if (gained > 0)
             {
                 Vector2 from = RectTransformUtility.WorldToScreenPoint(null, _panel.position);

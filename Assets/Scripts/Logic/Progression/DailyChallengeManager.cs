@@ -90,6 +90,17 @@ namespace ArrowQuest.Progression
             }
         }
 
+        private int DayNumber { get { DateTime d = _clock.Now.Date; return d.Year * 372 + d.Month * 31 + d.Day; } }
+
+        /// <summary>Object of the day (sample look: the board is cut from its outline).</summary>
+        public string TodayObject => Snake.SnakeGenerator.DailyObjects[DayNumber % Snake.SnakeGenerator.DailyObjects.Length];
+
+        /// <summary>Normal-level board size for today (about levels 30 to 90).</summary>
+        public int TodayBoardLevel => 30 + (DayNumber * 7) % 61;
+
+        /// <summary>Coins today pays when cleared (streak bonus included).</summary>
+        public int TodayCoins => CoinsForStreak(_rewards.DailyChallengeAmount, CompletedToday ? _data.DailyChallengeStreak : CurrentStreak + 1);
+
         public static int CoinsForStreak(int baseCoins, int streak) => baseCoins + StreakCoinStep * (Math.Min(Math.Max(1, streak), StreakCap) - 1);
 
         public static int GemsForStreak(int streak) => DailyGems + (streak > 0 && streak % StreakCap == 0 ? WeekStreakGems : 0);

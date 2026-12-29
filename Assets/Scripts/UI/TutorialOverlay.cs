@@ -37,7 +37,7 @@ namespace ArrowQuest.UI
         protected override void Build()
         {
             _bubble = UIFactory.Rect("Bubble", Root);
-            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -470f), new Vector2(900f, 200f));
+            UIFactory.Place(_bubble, new Vector2(0.5f, 1f), new Vector2(0f, -440f), new Vector2(900f, 170f));
             Image bg = UIFactory.Image(_bubble, "Bg", TextureFactory.RoundedRect, UITheme.PanelDark, true);
             UIFactory.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
@@ -57,6 +57,23 @@ namespace ArrowQuest.UI
         }
 
         /// <summary>Starts the tutorial on the freshly loaded level 1.</summary>
+        private bool _suppressed;
+
+        /// <summary>Hides the lesson bubble, hand and SKIP while a popup (pause, shop, ...) is open.</summary>
+        public void SetSuppressed(bool on)
+        {
+            if (!on && !_suppressed) return;
+            _suppressed = on;
+            foreach (Transform c in transform)
+            {
+                var cg = c.GetComponent<CanvasGroup>();
+                if (cg == null) { if (!on) continue; cg = c.gameObject.AddComponent<CanvasGroup>(); }
+                cg.alpha = on ? 0f : 1f;
+                cg.blocksRaycasts = !on;
+                cg.interactable = !on;
+            }
+        }
+
         public void Begin()
         {
             Game.TutorialActive = true;

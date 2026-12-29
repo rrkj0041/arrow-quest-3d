@@ -101,6 +101,39 @@ namespace ArrowQuest.Visuals
             }
         }
 
+        private GameObject _backdrop;
+
+        /// <summary>Sample look: a painted screen-filling backdrop far behind the board (the 3D ground is not built).</summary>
+        public void SetBackdrop(bool on)
+        {
+            if (on && _backdrop == null)
+            {
+                _backdrop = new GameObject("SampleBackdrop");
+                _backdrop.transform.SetParent(Camera.transform, false);
+                const float dist = 360f;
+                _backdrop.transform.localPosition = new Vector3(0f, 0f, dist);
+                var mf = _backdrop.AddComponent<MeshFilter>();
+                var m = new Mesh { name = "BackdropQuad" };
+                m.vertices = new[] { new Vector3(-.5f, -.5f, 0), new Vector3(-.5f, .5f, 0), new Vector3(.5f, .5f, 0), new Vector3(.5f, -.5f, 0) };
+                m.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+                m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+                mf.sharedMesh = m;
+                var mr = _backdrop.AddComponent<MeshRenderer>();
+                Material mat = _materials.VertexColorBackground("backdrop");
+                mat.mainTexture = SampleArt.Backdrop();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            if (_backdrop == null) return;
+            _backdrop.SetActive(on);
+            if (on)
+            {
+                float h = 2f * 360f * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.04f;
+                _backdrop.transform.localScale = new Vector3(h * Camera.aspect, h, 1f);
+            }
+        }
+
         private void BuildSnowfall(Transform cam)
         {
             if (_maxSnow <= 0) return;

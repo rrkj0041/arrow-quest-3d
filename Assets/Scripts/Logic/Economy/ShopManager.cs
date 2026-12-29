@@ -63,6 +63,12 @@ namespace ArrowQuest.Economy
 
         public int Gems => _data.Gems;
 
+        /// <summary>In the Slinqo Sample the Wand slot is "Whoosh": one press clears every arrow that is free at that moment.</summary>
+        public static bool WandIsWhoosh;
+        public const string WhooshName = "Whoosh";
+        public const int WhooshPrice = 150;
+        public static string NameOf(PowerUp p) => p == PowerUp.Wand && WandIsWhoosh ? WhooshName : p.ToString();
+
         public const int WandPrice = 90, RotatePrice = 40, StreakFreezePrice = 150, MaxStreakFreezes = 2;
 
         public static readonly ArrowSkinDef[] Skins =
@@ -82,7 +88,7 @@ namespace ArrowQuest.Economy
                 case PowerUp.Hint: return HintPrice;
                 case PowerUp.Auto: return AutoPrice;
                 case PowerUp.Eraser: return EraserPrice;
-                case PowerUp.Wand: return WandPrice;
+                case PowerUp.Wand: return WandIsWhoosh ? WhooshPrice : WandPrice;
                 default: return RotatePrice;
             }
         }
@@ -175,6 +181,9 @@ namespace ArrowQuest.Economy
             return true;
         }
 
+        public const int FullLivesPrice = 150;
+        public TransactionResult BuyFullLives() => _coins.Spend(FullLivesPrice, SpendReason.Other);
+
         public TransactionResult BuyHeartWithCoins() => _coins.Spend(HeartCoinPrice, SpendReason.Other);
 
         public TransactionResult BuyBackHeart() => _coins.Spend(BuyBackPrice, SpendReason.Other);
@@ -200,14 +209,14 @@ namespace ArrowQuest.Economy
         }
 
         /// <summary>Gems for a finished level (Slinqo rules). Safe to call on every win: claims are one-time.</summary>
-        public int GrantLevelGems(int level, int stars)
+        public int GrantLevelGems(int level, int stars, bool replay = false)
         {
             int gems = 0;
             if (level <= 0) return 0;
-            if (stars >= 3 && EarnGems(1, $"gem:3star:{level}") == TransactionResult.Ok) gems += 1;
-            if (level % 10 == 0 && EarnGems(5, $"gem:tenth:{level}") == TransactionResult.Ok) gems += 5;
+            if (stars >= 3 && EarnGems(1, replay ? null : $"gem:3star:{level}") == TransactionResult.Ok) gems += 1;
+            if (level % 10 == 0 && EarnGems(5, replay ? null : $"gem:tenth:{level}") == TransactionResult.Ok) gems += 5;
             int tagGems = LevelTags.BonusGems(LevelTags.Of(level));
-            if (tagGems > 0 && EarnGems(tagGems, $"gem:tag:{level}") == TransactionResult.Ok) gems += tagGems;
+            if (tagGems > 0 && EarnGems(tagGems, replay ? null : $"gem:tag:{level}") == TransactionResult.Ok) gems += tagGems;
             return gems;
         }
 
