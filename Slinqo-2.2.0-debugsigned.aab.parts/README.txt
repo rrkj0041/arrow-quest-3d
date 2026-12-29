@@ -1,0 +1,1 @@
+Slinqo 2.2.0 (versionCode 12), debug-signed AAB from commit 25f2afa, split into 8 MiB parts because a single 60 MB push does not get through. Rebuild with: cat part* > Slinqo-2.2.0-debugsigned.aab (parts sort by name). Size 61566736 bytes, SHA-256 73F0D1413A92B9F68747E9351C3D98F7B56DC17A6C957B17260D87E139456068
